@@ -45,9 +45,10 @@ export function useP1() {
 // 帳本結論 + 本機審查決定 合併成目前狀態
 export function useFindings(): Finding[] {
   const { d } = useP1()
+  const { d: p3 } = useJSON<{ ledger: { findings: Finding[] } }>('p3.json')
   const dec = useStore(s => s.decisions)
   if (!d) return []
-  return d.ledger.findings.map(f => {
+  return [...d.ledger.findings, ...(p3?.ledger.findings ?? [])].map(f => {
     const ds = dec[f.finding_id] ?? []
     if (!ds.length) return f
     const last = ds[ds.length - 1]
@@ -80,3 +81,18 @@ export function ago(iso: string) {
   if (s < 86400) return `${Math.round(s / 3600)} 小時前`
   return `${Math.round(s / 86400)} 天前`
 }
+
+export type Owner = { name: string; role: string; cc: string | null; n_all: number; n_adv: number; by_year: number[]; by_node: Record<string, number>; granted: number; abandoned: number; pending: number; early: number; late: number }
+export type PRow = { app: string; no: string | null; title: string; owner: string; cc: string | null; filed: string; granted: string | null; status: string; cpc: string[]; pub: string | null }
+export type P3 = {
+  generated: string; source: { name: string; mirror: string; license: string; rows: number; extracted_at: string; sources: { year: number; declared_count: number }[]; cpc_regex: string }
+  summary: { n: number; n_adv: number; granted: number; pending: number; abandoned: number; years: number[]; full_years: number[]; by_year: number[]; adv_by_year: number[] }
+  nodes: { k: string; label: string; cpc: string[]; n: number; by_year: number[]; granted: number }[]; adv_nodes: string[]
+  owners: Owner[]; countries: { cc: string; zh: string; map: string | null; n: number }[]; roles: Record<string, number[]>
+  shifts: { owner: string; node: string; early: number; late: number; chg: number }[]; examples: Record<string, PRow[]>
+  ledger: { findings: import('./ui/kit').Finding[] }; report: string
+}
+export type P3Index = { owners: string[]; nodes: string[]; rows: [string, string, string, number, number, number, number, string][] }
+export const useP3 = () => useJSON<P3>('p3.json')
+export const patentUrl = (app: string) => `https://patentcenter.uspto.gov/applications/${app}`
+export const pubUrl = (pub: string) => `https://patents.google.com/patent/${pub}`

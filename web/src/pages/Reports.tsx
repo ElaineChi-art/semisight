@@ -47,7 +47,7 @@ export function ReportCenter() {
   return (
     <>
       <PageHead title="報告中心" en="Report Center" sub="選範本 → 選已確認的結論 → 預覽 → 匯出 Markdown 或 PDF。匯出會記錄在匯出紀錄與稽核紀錄。" />
-      <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[340px_1fr]">
         <div className="space-y-4">
           <Card title="1. 範本"><div className="space-y-1.5">{TPL.map(t => (
             <label key={t.k} className={`block cursor-pointer rounded-[6px] border p-2 ${tpl === t.k ? 'border-cyan bg-s1' : 'border-line'}`}><input type="radio" className="mr-2" checked={tpl === t.k} onChange={() => setTpl(t.k)} /><span className="text-[13px]">{t.t}</span><div className="ml-5 text-[11px] text-t2">{t.s}</div></label>))}</div></Card>

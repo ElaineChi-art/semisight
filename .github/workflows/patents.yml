@@ -1,0 +1,28 @@
+name: P3 專利資料抽取
+on:
+  workflow_dispatch:
+  schedule: [{ cron: '0 20 * * 6' }]   # 每週日 04:00（台灣）
+permissions: { contents: write, actions: write }
+concurrency: { group: patents, cancel-in-progress: false }
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env: { TZ: Asia/Taipei }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12', cache: pip }
+      - run: pip install -e . duckdb
+      - name: 抽取先進封裝專利（只讀需要的欄位）
+        run: python -u src/semisight/patents/extract.py data/interim/patents 24
+      - name: 分析並輸出前端資料
+        run: python -u scripts/run_p3.py
+      - name: 存回 repo 並觸發發布
+        run: |
+          git config user.name "semisight-bot"; git config user.email "actions@users.noreply.github.com"
+          git add web/public/data/p3*.json
+          git diff --cached --quiet && exit 0
+          git commit -m "P3 專利資料更新 $(date +%F)"; git pull --rebase -q; git push -q
+          gh workflow run pages.yml
+        env: { GH_TOKEN: '${{ github.token }}' }

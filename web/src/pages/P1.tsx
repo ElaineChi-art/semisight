@@ -67,7 +67,7 @@ function Overview({ d }: { d: D }) {
         <KPI label="整體缺失率" value={pct(q.missing_overall)} note={`${q.features_missing_gt50} 個特徵缺失超過 50%`} />
         <KPI label={`選定模型 ${r.best} 測試 PR-AUC`} value={f3(best.pr_auc)} tone={best.pr_auc_ci[0] > v.b ? 'ok' : 'warn'} note={`95% CI ${f3(best.pr_auc_ci[0])}–${f3(best.pr_auc_ci[1])}；隨機 ${f3(v.b)}`} onSource={byWord('最佳模型')} />
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
         <Card title="待處理警示">
           <ul className="space-y-2 text-[13px]">
             <li className="flex gap-2"><span className="text-err">●</span><span>資料漂移：{r.drift_summary.psi_gt_0_25} 個特徵 PSI &gt; 0.25，另 {r.drift_summary.psi_0_1_to_0_25} 個 0.1–0.25。<button className="ml-1 text-cyan hover:underline" onClick={byWord('分布')}>證據</button></span></li>
@@ -100,7 +100,7 @@ function Quality({ d }: { d: D }) {
         <KPI label="極端值儲存格" value={q.outlier_cells_z6.toLocaleString()} note="|z| > 6" />
         <KPI label="資料期間" value={<span className="text-[16px]">{q.time_from.slice(0, 10)} → {q.time_to.slice(0, 10)}</span>} />
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
         <Chart title="特徵缺失率分布" sub="每根柱子＝落在該缺失率區間的特徵數" option={{
           grid: { left: 48, right: 16, top: 24, bottom: 36 }, tooltip: { trigger: 'axis' },
           xAxis: { type: 'category', data: bins.slice(0, q.missing_hist.length), ...axis('缺失率') }, yAxis: { type: 'value', ...axis('特徵數') },
@@ -141,7 +141,7 @@ function Models({ d }: { d: D }) {
           </tbody>
         </table></div>
       </Card>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
         <Chart title="PR 曲線（測試集）" sub="橫軸＝召回率、縱軸＝精確率。實線＝分類模型，虛線＝異常偵測，灰點線＝隨機基準" height={340} option={{
           grid: { left: 52, right: 56, top: 64, bottom: 40 }, tooltip: { trigger: 'item', formatter: (p: { seriesName: string; value: number[] }) => `${p.seriesName}<br/>召回 ${pct(p.value[0])}　精確率 ${pct(p.value[1])}` },
           legend: { top: 0, textStyle: { color: '#A9B7C7' } },
@@ -204,7 +204,7 @@ function Errors({ d }: { d: D }) {
   const [sel, setSel] = useState(0); const x = e[sel]
   if (!e.length) return <Empty title="沒有錯誤案例" why="這次執行沒有產生 SHAP 解釋。" />
   return (
-    <div className="grid gap-4 lg:grid-cols-[380px_1fr]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[380px_1fr]">
       <Card title={`${m} 判錯的樣本`} sub={`FP＝誤報（正常判成失敗）${e.filter(z => z.type === 'FP').length} 筆；FN＝漏判 ${e.filter(z => z.type === 'FN').length} 筆`}>
         <div className="max-h-[520px] overflow-y-auto">{e.map((z, i) => (
           <button key={z.sample_id} onClick={() => setSel(i)} className={`flex w-full items-center justify-between border-t border-line px-2 py-2 text-left text-[13px] ${i === sel ? 'bg-s3' : 'hover:bg-s1'}`}>
@@ -251,7 +251,7 @@ function Drift({ d }: { d: D }) {
 function Explain({ d }: { d: D }) {
   const s = d.results.shap
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[1fr_360px]">
       <Chart title={`整體特徵重要度（${s.model}，SHAP 平均絕對值）`} sub="在測試集上計算" height={440} option={{
         grid: { left: 56, right: 48, top: 16, bottom: 40 }, tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
         xAxis: { type: 'value', ...axis('平均 |SHAP|') }, yAxis: { type: 'category', inverse: true, data: s.top.map(t => t.f), ...axis() },
@@ -281,7 +281,7 @@ function Run({ d }: { d: D }) {
             <button className="text-[12px] text-cyan hover:underline" onClick={() => open(f)}>查看證據 →</button>
           </li>))}</ul>
       </Card>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
         <Card title="資料與程式版本">
           <dl className="grid grid-cols-[120px_1fr] gap-y-1.5 text-[13px]">
             <dt className="text-t2">執行時間</dt><dd className="num">{d.generated}</dd>

@@ -4,7 +4,7 @@ import ReactECharts from 'echarts-for-react'
 import * as echarts from 'echarts'
 import { Cpu, Scale, ShieldAlert, Clock3, AlertTriangle, Zap, Info, CheckCircle2, FileText, Boxes, ArrowRight, Palette, ShieldCheck, Download, Radar } from 'lucide-react'
 import { PageHead } from '../layout'
-import { useP1, useFindings, useFR, useJSON, ago, f3 } from '../data'
+import { useP1, useFindings, useFR, useJSON, useP3, ago, f3 } from '../data'
 import { Globe, Wafer, Docs, Network, Scales, Chip, Spark } from '../ui/art'
 import { Badge, Card, Empty, useEvidence } from '../ui/kit'
 import { useStore } from '../store'
@@ -13,12 +13,12 @@ import { verdict, Loading } from './P1'
 const MODS = [
   { k: 'P1', en: 'Manufacturing Intelligence', t: '製造資料分析與異常偵測', d: '產線數據分析、異常偵測、品質監控', to: '/p1', bg: 'bg-p1', live: true, art: <Wafer /> },
   { k: 'P2', en: 'AI Document Intelligence', t: 'AI 技術文件智慧分析', d: '文件檢索、RAG 問答、引用驗證', to: '/p2', bg: 'bg-p2', live: false, art: <Docs /> },
-  { k: 'P3', en: 'Patent Intelligence', t: '半導體專利與技術情報', d: '專利地圖、技術群集、趨勢分析', to: '/p3', bg: 'bg-p3', live: false, art: <Network /> },
+  { k: 'P3', en: 'Patent Intelligence', t: '半導體專利與技術情報', d: '專利地圖、技術群集、趨勢分析', to: '/p3', bg: 'bg-p3', live: true, art: <Network /> },
   { k: 'P4', en: 'Risk Intelligence', t: '科技風險情報與法規監控', d: '法規動態、風險評估、情境模擬', to: '/p4', bg: 'bg-p4', live: false, art: <Scales /> },
 ]
 
 export function Overview() {
-  const { d, err } = useP1(); const fs = useFindings(); const open = useEvidence(); const { d: fr } = useFR()
+  const { d, err } = useP1(); const fs = useFindings(); const open = useEvidence(); const { d: fr } = useFR(); const { d: p3 } = useP3()
   const audit = useStore(s => s.audit)
   if (err) return <Empty title="資料載入失敗" why={err} />
   if (!d) return <Loading />
@@ -43,7 +43,7 @@ export function Overview() {
           <h1 className="mt-2 text-[30px] font-semibold leading-tight lg:text-[36px]">情報總覽 <span className="font-normal text-t2">Intelligence Overview</span></h1>
           <p className="mt-1 text-[14px] text-t2">技術版圖・風險監控・證據追蹤　｜　資料截止 <span className="num">{d.generated}</span></p>
           <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Kpi icon={<Cpu size={26} />} label="核心專利集" value="—" note="等待 USPTO 金鑰" dim />
+            <Kpi icon={<Cpu size={26} />} label="先進封裝核心專利" value={p3 ? p3.summary.n_adv.toLocaleString() : '…'} note={p3 ? `2021 起美國申請・已核准 ${p3.summary.granted.toLocaleString()}` : ''} spark={p3?.summary.adv_by_year.slice(0, p3.summary.full_years.length)} to="/p3" />
             <Kpi icon={<Scale size={26} />} label="BIS 出口管制文件" value={fr ? fr.n : '…'} note={fr ? `近 24 個月・規則 ${fr.by_type.Rule ?? 0} 件` : ''} spark={fr?.monthly_all} to="/p4" />
             <Kpi icon={<ShieldAlert size={26} />} label="待審結論" value={pend.length} note="法律類一律人工確認" tone={pend.length ? 'text-warn' : 'text-ok'} to="/review" />
             <Kpi icon={<Clock3 size={26} />} label="資料時效" value={<>{age}<span className="ml-1 text-[14px] text-t2">天</span></>} note={fr ? `法規更新於 ${fr.generated.slice(0, 10)}` : ''} />
@@ -78,7 +78,7 @@ export function Overview() {
         <ul className="space-y-1.5 text-[14px]">
           <li>• <b>製造（P1）</b>：模型{v.sig.length ? '有部分' : <b className="text-warn">尚未</b>}穩定贏過隨機基準（{f3(v.b)}），主因是 {d.results.drift_summary.psi_gt_0_25} 個特徵在後期漂移。建議先做漂移校正再談上線。<button className="ml-1 text-cyan hover:underline" onClick={() => { const f = fs.find(x => x.statement.includes('分布')); if (f) open(f) }}>證據</button></li>
           {fr && <li>• <b>風險（P4）</b>：BIS 近 24 個月發布 {fr.n} 件文件，其中 {fr.by_type.Rule ?? 0} 件為規則、{fr.n_semi} 件提到半導體。<Link to="/p4" className="ml-1 text-cyan hover:underline">法規時間軸</Link></li>}
-          <li>• <b>專利（P3）</b>：等待 USPTO 官方 API 金鑰，目前不顯示專利數字。</li>
+          {p3 && p3.owners[0] && <li>• <b>專利（P3）</b>：先進封裝核心專利 {p3.summary.n_adv.toLocaleString()} 件，第一名 {p3.owners[0].name}（{p3.owners[0].n_adv.toLocaleString()} 件）；台灣權利人占 {((p3.countries.find(c => c.cc === 'TW')?.n ?? 0) / p3.summary.n_adv * 100).toFixed(1)}%。<Link to="/p3" className="ml-1 text-cyan hover:underline">專利分析</Link></li>}
         </ul>
       </Card>
 
@@ -128,18 +128,22 @@ const Feat = ({ icon, t, s }: { icon: ReactNode; t: string; s: ReactNode }) => (
 )
 
 function Landscape() {
-  const { d: geo } = useJSON<object>('world.json')
+  const { d: geo } = useJSON<object>('world.json'); const { d: p3 } = useP3()
   const [reg, setReg] = useState('全球')
-  const view: Record<string, { center?: number[]; zoom: number }> = { 全球: { center: [15, 20], zoom: 1.25 }, 台灣: { center: [121, 23.7], zoom: 9 }, 美國: { center: [-98, 39], zoom: 3.2 }, 中國: { center: [104, 35], zoom: 3.2 }, 歐盟: { center: [12, 50], zoom: 4 } }
+  const view: Record<string, { center?: number[]; zoom: number }> = { 全球: { center: [40, 25], zoom: 1.25 }, 台灣: { center: [121, 23.7], zoom: 9 }, 美國: { center: [-98, 39], zoom: 3.2 }, 中國: { center: [104, 35], zoom: 3.2 }, 歐洲: { center: [12, 50], zoom: 4 } }
   if (geo && !echarts.getMap('world')) echarts.registerMap('world', geo as never)
+  const known = p3 ? p3.countries.filter(c => c.map) : []
+  const max = Math.max(...known.map(c => c.n), 1)
+  const tot = p3?.summary.n_adv ?? 1
   return (
-    <Card title="技術版圖" sub="Technology Landscape" right={<div className="flex gap-1 text-[12px]">{Object.keys(view).map(k => <button key={k} onClick={() => setReg(k)} className={`rounded-[6px] px-2 py-0.5 ${reg === k ? 'bg-blue/30 text-t1' : 'text-t2 hover:text-t1'}`}>{k}</button>)}</div>}>
+    <Card title="技術版圖" sub="Technology Landscape・先進封裝專利權人所在地" right={<div className="flex gap-1 text-[12px]">{Object.keys(view).map(k => <button key={k} onClick={() => setReg(k)} className={`rounded-[6px] px-2 py-0.5 ${reg === k ? 'bg-blue/30 text-t1' : 'text-t2 hover:text-t1'}`}>{k}</button>)}</div>}>
       <div className="relative h-[300px]">
         {geo && <ReactECharts style={{ height: 300 }} notMerge option={{
-          backgroundColor: 'transparent',
-          geo: { map: 'world', roam: true, ...view[reg], itemStyle: { areaColor: '#0F2742', borderColor: '#2B6CB0', borderWidth: .6, shadowColor: 'rgba(32,199,247,.35)', shadowBlur: 8 }, emphasis: { itemStyle: { areaColor: '#164A7A' }, label: { color: '#E8EEF5' } }, label: { show: false } },
+          backgroundColor: 'transparent', tooltip: { formatter: (p: { name: string; value: number }) => `${p.name}：${isNaN(p.value) ? 0 : p.value} 件` },
+          visualMap: { show: false, min: 0, max, inRange: { color: ['#123456', '#1B5E8C', '#20C7F7'] } },
+          series: [{ type: 'map', map: 'world', roam: true, ...view[reg], data: known.map(c => ({ name: c.map, value: c.n })), itemStyle: { areaColor: '#0F2742', borderColor: '#2B6CB0', borderWidth: .6 }, emphasis: { itemStyle: { areaColor: '#F4B740' }, label: { color: '#07111F' } } }],
         }} />}
-        <div className="pointer-events-none absolute inset-x-0 bottom-2 mx-auto w-fit max-w-[90%] rounded-[8px] border border-line bg-bg/85 px-3 py-2 text-center text-[12px] text-t2">各國專利申請人分布：接上 USPTO 專利資料後自動標示（目前不放示意數字）</div>
+        {p3 && <ul className="pointer-events-none absolute right-1 top-1 space-y-1 rounded-[8px] bg-bg/70 px-3 py-2 text-[12px]">{p3.countries.slice(0, 5).map((c, i) => <li key={c.cc} className="flex items-center gap-2"><span className="h-2 w-2 rounded-full" style={{ background: ['#20C7F7', '#3B82F6', '#9B8AFB', '#35C99A', '#F4B740'][i] }} /><span className="w-12">{c.zh}</span><span className="num ml-auto">{(c.n / tot * 100).toFixed(1)}%</span></li>)}</ul>}
       </div>
     </Card>
   )
