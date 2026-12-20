@@ -18,6 +18,8 @@ jobs:
         run: python -u src/semisight/patents/extract.py data/interim/patents 24
       - name: 分析並輸出前端資料
         run: python -u scripts/run_p3.py
+      - name: 驗證（完整性、數量、抽樣比對公開專利頁）
+        run: python -u scripts/verify_p3.py
       - name: 存回 repo 並觸發發布
         run: |
           git config user.name "semisight-bot"; git config user.email "actions@users.noreply.github.com"
