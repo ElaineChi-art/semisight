@@ -15,7 +15,7 @@ jobs:
         with: { python-version: '3.12', cache: pip }
       - run: pip install -e . duckdb
       - name: 抽取先進封裝專利（只讀需要的欄位）
-        run: python -u src/semisight/patents/extract.py data/interim/patents 24
+        run: python -u src/semisight/patents/extract.py data/interim/patents 12
       - name: 已核准專利摘要（只留語料內的專利號）
         run: python -u scripts/fetch_abstracts.py
       - name: 分析並輸出前端資料

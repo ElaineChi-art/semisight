@@ -54,6 +54,13 @@ def main(out='data/interim/patents', workers=8):
             p, s = f.result()
             if s.startswith('ERR'): bad.append((p, s))
             if i % 25 == 0 or s.startswith('ERR'): print(f'{i+1}/{len(paths)} {p} {s} {time.time()-t:.0f}s', flush=True)
+    for rnd in range(4):   # 被來源限流的分片：降速、逐一重試
+        if not bad: break
+        time.sleep(60 * (rnd + 1)); left = []
+        for p, _ in bad:
+            p, s = one(p, out); print(f'重試{rnd+1} {p} {s}', flush=True)
+            if s.startswith('ERR'): left.append((p, s))
+        bad = left
     json.dump({'repo': REPO, 'rows': man['rows'], 'shards': len(paths), 'sources': man['sources'], 'cpc_regex': PKG_RE, 'failed': bad,
                'extracted_at': time.strftime('%Y-%m-%dT%H:%M')}, open(os.path.join(out, '_meta.json'), 'w'), indent=1)
     print('done', len(paths) - len(bad), 'ok', len(bad), 'failed', f'{time.time()-t:.0f}s')
