@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams, useNavigate } from 'react-router-dom'
 import ReactECharts from 'echarts-for-react'
 import * as echarts from 'echarts'
-import { Cpu, Scale, ShieldAlert, Clock3, AlertTriangle, Zap, Info, CheckCircle2, FileText, Boxes, ArrowRight, Palette, ShieldCheck, Download, Radar } from 'lucide-react'
+import { Cpu, Scale, ShieldAlert, Clock3, AlertTriangle, Zap, Info, CheckCircle2, FileText, Boxes, ArrowRight, Palette, ShieldCheck, Download, Radar, Sparkles } from 'lucide-react'
 import { PageHead } from '../layout'
 import { useP1, useFindings, useFR, useJSON, useP3, ago, f3 } from '../data'
 import { Globe, Wafer, Docs, Network, Scales, Chip, Spark } from '../ui/art'
@@ -42,6 +42,7 @@ export function Overview() {
           <div className="flex items-center gap-2 text-[11px] tracking-[.18em] text-cyan"><Radar size={14} />SEMICONDUCTOR INTELLIGENCE OVERVIEW</div>
           <h1 className="mt-2 text-[30px] font-semibold leading-tight lg:text-[36px]">情報總覽 <span className="font-normal text-t2">Intelligence Overview</span></h1>
           <p className="mt-1 text-[14px] text-t2">技術版圖・風險監控・證據追蹤　｜　資料截止 <span className="num">{d.generated}</span></p>
+          <HeroAsk />
           <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Kpi icon={<Cpu size={26} />} label="先進封裝核心專利" value={p3 ? p3.summary.n_adv.toLocaleString() : '…'} note={p3 ? `2021 起美國申請・已核准 ${p3.summary.granted.toLocaleString()}` : ''} spark={p3?.summary.adv_by_year.slice(0, p3.summary.full_years.length)} to="/p3" />
             <Kpi icon={<Scale size={26} />} label="BIS 出口管制文件" value={fr ? fr.n : '…'} note={fr ? `近 24 個月・規則 ${fr.by_type.Rule ?? 0} 件` : ''} spark={fr?.monthly_all} to="/p4" />
@@ -198,4 +199,16 @@ export function Module({ k }: { k: 'P2' | 'P3' | 'P4' }) {
       <Empty title="尚無資料：不顯示假數字" why={M.why} next={M.next} />
     </>
   )
+}
+
+function HeroAsk() {
+  const [q, setQ] = useState(''); const nav = useNavigate()
+  const go = (x: string) => x.trim() && nav('/research?q=' + encodeURIComponent(x.trim()))
+  return <form onSubmit={e => { e.preventDefault(); go(q) }} className="mt-5 max-w-[760px]">
+    <div className="flex flex-col gap-2 rounded-[12px] border border-cyan/30 bg-bg/60 p-2 backdrop-blur sm:flex-row">
+      <input value={q} onChange={e => setQ(e.target.value)} placeholder="輸入技術主題，AI 幫你做專利檢索與競爭者分析（例如：HBM 混合鍵合）" className="h-12 flex-1 bg-transparent px-3 text-[15px] outline-none placeholder:text-t2/70" />
+      <button className="flex h-12 items-center justify-center gap-2 rounded-[8px] bg-gradient-to-r from-cyan to-blue px-5 font-semibold text-bg"><Sparkles size={16} />AI 專利研究</button>
+    </div>
+    <div className="mt-2 flex flex-wrap gap-2 text-[12px] text-t2">{['CoWoS 先進封裝', 'HBM 混合鍵合', '玻璃基板封裝'].map(x => <button type="button" key={x} onClick={() => go(x)} className="rounded-full border border-line bg-bg/40 px-3 py-0.5 hover:border-cyan hover:text-t1">{x}</button>)}</div>
+  </form>
 }

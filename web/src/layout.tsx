@@ -1,6 +1,6 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { LayoutDashboard, Factory, FileText, Network, Scale, ShieldCheck, FileBarChart, Settings, Search, Bell, HelpCircle, ChevronDown, Menu } from 'lucide-react'
+import { LayoutDashboard, Factory, FileText, Network, Scale, ShieldCheck, FileBarChart, Settings, Search, Bell, Sparkles, HelpCircle, ChevronDown, Menu } from 'lucide-react'
 import { useStore, type Role } from './store'
 import { useFindings } from './data'
 import { Logo } from './ui/art'
@@ -8,6 +8,7 @@ import { Logo } from './ui/art'
 type Item = { to: string; en: string; zh: string; icon: typeof Factory; tag?: string; sub?: { to: string; label: string }[] }
 export const NAV: Item[] = [
   { to: '/', en: 'Overview', zh: '情報總覽', icon: LayoutDashboard, sub: [{ to: '/', label: '高階主管總覽' }, { to: '/feed', label: '最新情報動態' }, { to: '/search', label: '跨模組搜尋' }] },
+  { to: '/research', en: 'AI Research', zh: 'AI 專利研究助理', icon: Sparkles, tag: 'AI' },
   { to: '/p1', en: 'Manufacturing', zh: 'P1 製造分析', icon: Factory, tag: 'P1' },
   { to: '/p2', en: 'AI Document', zh: 'P2 文件智慧', icon: FileText, tag: 'P2' },
   { to: '/p3', en: 'Patent Intelligence', zh: 'P3 專利情報', icon: Network, tag: 'P3' },
