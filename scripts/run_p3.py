@@ -83,10 +83,21 @@ out = {'generated': today, 'source': {'name': 'USPTO Patent File Wrapper 年度�
        'license': '美國政府著作，公有領域', 'rows': meta.get('rows'), 'extracted_at': meta.get('extracted_at'), 'sources': meta.get('sources'), 'cpc_regex': meta.get('cpc_regex')},
        'summary': summary, 'nodes': nodes, 'adv_nodes': ADV, 'owners': owners, 'countries': countries, 'roles': roles, 'shifts': shifts, 'examples': examples,
        'ledger': L.export(), 'report': rep}
-json.dump(out, open(os.path.join(OUT, 'p3.json'), 'w'), ensure_ascii=False, default=str)
+def _clean(o):
+    if isinstance(o, float) and o != o: return None
+    if isinstance(o, dict): return {k: _clean(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)): return [_clean(v) for v in o]
+    if o is pd.NA or o is pd.NaT: return None
+    return o
+out = _clean(out)
+json.dump(out, open(os.path.join(OUT, 'p3.json'), 'w'), ensure_ascii=False, default=str, allow_nan=False)
 # 搜尋索引（精簡欄位）
 ow = {o: i for i, o in enumerate(df.owner.unique())}
 idx = {'owners': list(ow), 'nodes': NK, 'rows': [[r.app, r.patent_no or '', (r.title or '').strip()[:140], ow[r.owner], int(r.year) if r.year == r.year else 0,
         sum(1 << i for i, k in enumerate(NK) if getattr(r, 'n_' + k)), {'granted': 1, 'pending': 0, 'abandoned': 2}[r.st], r.cc or ''] for r in df.itertuples()]}
-json.dump(idx, open(os.path.join(OUT, 'p3_index.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+json.dump(_clean(idx), open(os.path.join(OUT, 'p3_index.json'), 'w'), ensure_ascii=False, separators=(',', ':'), allow_nan=False)
 print(rep); print('index rows', len(idx['rows']))
+# 研究助理搜尋索引（標題＋摘要＋CPC）
+from semisight.patents import search as S
+ABS = os.environ.get('ABS_PARQUET', os.path.join(ROOT, 'data', 'raw', 'abs', 'abstracts_sel.parquet'))
+print('search index', S.build(df, OUT, ABS if os.path.exists(ABS) else None))

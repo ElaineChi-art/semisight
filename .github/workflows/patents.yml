@@ -16,6 +16,8 @@ jobs:
       - run: pip install -e . duckdb
       - name: 抽取先進封裝專利（只讀需要的欄位）
         run: python -u src/semisight/patents/extract.py data/interim/patents 24
+      - name: 已核准專利摘要（只留語料內的專利號）
+        run: python -u scripts/fetch_abstracts.py
       - name: 分析並輸出前端資料
         run: python -u scripts/run_p3.py
       - name: 驗證（完整性、數量、抽樣比對公開專利頁）
@@ -23,7 +25,7 @@ jobs:
       - name: 存回 repo 並觸發發布
         run: |
           git config user.name "semisight-bot"; git config user.email "actions@users.noreply.github.com"
-          git add web/public/data/p3*.json
+          git add web/public/data/p3*.json web/public/data/search_vocab.json web/public/data/cpc_counts.json web/public/data/abs
           git diff --cached --quiet && exit 0
           git commit -m "P3 專利資料更新 $(date +%F)"; git pull --rebase -q; git push -q
           gh workflow run pages.yml

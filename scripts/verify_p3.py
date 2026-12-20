@@ -1,6 +1,7 @@
 """P3 資料驗證（每次更新都跑；不通過就讓 Actions 失敗並寄信，不發布錯誤資料）
 1. 完整性：275 個分片全部抽取成功、沒有失敗。
 2. 數量合理：每年筆數 > 0、先進封裝核心件數與前一版差距不超過 ±30%。
+0. 格式：輸出必須是瀏覽器能讀的標準 JSON（不可有 NaN）。
 3. 抽樣比對：隨機 20 件已核准專利，到公開專利頁比對「標題、申請號」。"""
 import json, os, random, re, sys, time, urllib.request, html
 import duckdb
@@ -11,6 +12,12 @@ def check(cond, msg):
 meta = json.load(open(os.path.join(RAW, '_meta.json')))
 files = [f for f in os.listdir(RAW) if f.endswith('.parquet')]
 check(not meta['failed'] and len(files) == meta['shards'], f"分片 {len(files)}/{meta['shards']}，失敗 {len(meta['failed'])}")
+def strict(f):
+    def bad(c): raise ValueError(c)
+    return json.load(open(os.path.join(OUT, f)), parse_constant=bad)
+for f in ('p3.json', 'p3_index.json'):
+    try: strict(f); check(True, f'{f} 是瀏覽器可讀的標準 JSON')
+    except ValueError as e: check(False, f'{f} 含瀏覽器無法讀取的值 {e}')
 p3 = json.load(open(os.path.join(OUT, 'p3.json'))); s = p3['summary']
 check(all(v > 0 for v, y in zip(s['by_year'], s['years']) if y in s['full_years']), f"完整年份每年都有資料：{dict(zip(s['years'], s['by_year']))}")
 prev = os.path.join(OUT, 'p3_verify.json')
