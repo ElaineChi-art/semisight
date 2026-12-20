@@ -1,0 +1,60 @@
+import { useEffect, useState } from 'react'
+import type { Finding } from './ui/kit'
+import { useStore } from './store'
+
+export type P1 = {
+  generated: string; git: string; data_hash: string
+  manifest: Record<string, string>
+  quality: {
+    n_samples: number; n_features: number; n_fail: number; fail_rate: number; time_from: string; time_to: string
+    missing_overall: number; features_missing_gt50: number; missing_top: { f: string; rate: number }[]; missing_hist: number[]
+    constant_features: string[]; n_constant: number; duplicate_rows: number; outlier_cells_z6: number; outlier_top: { f: string; n: number }[]
+  }
+  results: {
+    split: Record<'train' | 'val' | 'test', { n: number; fail: number; from: string; to: string }>
+    models: Record<string, Model>; baseline: { random_pr_auc: number; majority_mcc: number }; best: string
+    cost: Record<string, { points: [number, number][]; best_threshold: number; best_cost: number; fp: number; fn: number }>
+    shap: { model: string; top: { f: string; mean_abs: number }[] }
+    errors: { sample_id: string; ts: string; type: 'FP' | 'FN'; score: number; top: { f: string; shap: number; value: number }[] }[]
+    timeline: { ts: string; score: number; y: 0 | 1; split: string }[]
+    drift: { f: string; psi: number; ks: number; ks_p: number }[]
+    drift_summary: { psi_gt_0_25: number; psi_0_1_to_0_25: number }
+    seconds: number
+  }
+  ledger: { findings: Finding[] }
+  report: string
+}
+export type Model = {
+  kind: 'classifier' | 'anomaly'; pr_auc: number; pr_auc_ci: [number, number]; roc_auc: number; recall_at_p20: number; recall_at_p10: number
+  mcc: number; f1: number; threshold: number; tp: number; fp: number; fn: number; tn: number; val_pr_auc: number; brier?: number
+  calibration?: [number, number][]; pr_curve: [number, number][]
+}
+
+let cache: P1 | null = null
+export function useP1() {
+  const [d, setD] = useState<P1 | null>(cache)
+  const [err, setErr] = useState('')
+  useEffect(() => {
+    if (cache) return
+    fetch(import.meta.env.BASE_URL + 'data/p1.json').then(r => { if (!r.ok) throw new Error(r.status + ''); return r.json() })
+      .then(j => { cache = j; setD(j) }).catch(e => setErr('資料載入失敗：' + e.message))
+  }, [])
+  return { d, err }
+}
+
+// 帳本結論 + 本機審查決定 合併成目前狀態
+export function useFindings(): Finding[] {
+  const { d } = useP1()
+  const dec = useStore(s => s.decisions)
+  if (!d) return []
+  return d.ledger.findings.map(f => {
+    const ds = dec[f.finding_id] ?? []
+    if (!ds.length) return f
+    const last = ds[ds.length - 1]
+    let prev = f.review_status
+    const log = [...f.review_log, ...ds.map(x => { const r = { at: x.at, old_status: prev, new_status: x.status, reviewer: `${x.who}（本機）`, note: x.note }; prev = x.status; return r })]
+    return { ...f, review_status: last.status, reviewer: last.who, review_log: log }
+  })
+}
+export const pct = (x: number, d = 1) => (x * 100).toFixed(d) + '%'
+export const f3 = (x: number) => x.toFixed(3)

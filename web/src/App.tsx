@@ -1,0 +1,39 @@
+import { HashRouter, Route, Routes } from 'react-router-dom'
+import { Layout } from './layout'
+import { EvidenceProvider, Empty } from './ui/kit'
+import P1 from './pages/P1'
+import { Overview, Feed, Search, Module } from './pages/Intel'
+import { Ledger, Review, History } from './pages/Evidence'
+import { ReportCenter, Exports } from './pages/Reports'
+import { Sources, Models, Roles, Audit, Health } from './pages/Admin'
+
+export default function App() {
+  return (
+    <HashRouter>
+      <EvidenceProvider>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<Overview />} />
+            <Route path="feed" element={<Feed />} />
+            <Route path="search" element={<Search />} />
+            <Route path="p1/*" element={<P1 />} />
+            <Route path="p2" element={<Module k="P2" />} />
+            <Route path="p3" element={<Module k="P3" />} />
+            <Route path="p4" element={<Module k="P4" />} />
+            <Route path="evidence" element={<Ledger />} />
+            <Route path="review" element={<Review />} />
+            <Route path="history" element={<History />} />
+            <Route path="reports" element={<ReportCenter />} />
+            <Route path="exports" element={<Exports />} />
+            <Route path="admin/sources" element={<Sources />} />
+            <Route path="admin/models" element={<Models />} />
+            <Route path="admin/roles" element={<Roles />} />
+            <Route path="admin/audit" element={<Audit />} />
+            <Route path="admin/health" element={<Health />} />
+            <Route path="*" element={<Empty title="找不到這一頁" why="請從左側選單選擇。" />} />
+          </Route>
+        </Routes>
+      </EvidenceProvider>
+    </HashRouter>
+  )
+}

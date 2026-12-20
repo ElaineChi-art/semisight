@@ -1,0 +1,15 @@
+@import "tailwindcss";
+/* SemiSight 設計 token（暗色主題；色碼依規格 W 4.2／S p7，見 spec/BUILD_SPEC.md 2.1） */
+@theme {
+  --color-bg: #07111F; --color-s1: #0D1B2A; --color-s2: #12243A; --color-s3: #20334A; --color-line: #233A53;
+  --color-t1: #E8EEF5; --color-t2: #A9B7C7;
+  --color-cyan: #20C7F7; --color-blue: #3B82F6; --color-ai: #9B8AFB; --color-warn: #F4B740; --color-err: #F06464; --color-ok: #35C99A; --color-insuf: #9AA6B2;
+  --color-p1: #27A6A1; --color-p2: #4F8BD6; --color-p3: #9A7BD1; --color-p4: #E18A52;
+  --font-sans: Inter, "Noto Sans TC", "PingFang TC", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --radius-card: 6px;
+}
+html, body, #root { height: 100%; }
+body { background: var(--color-bg); color: var(--color-t1); font-family: var(--font-sans); font-size: 14px; }
+:focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 2px; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
