@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { PageHead } from '../layout'
-import { useP1 } from '../data'
+import { useP1, useFR } from '../data'
 import { Card, Empty } from '../ui/kit'
 import { useStore, ROLE_CAN, type Role } from '../store'
 import { MODEL_STYLE } from './P1'
@@ -11,7 +11,7 @@ const Tbl = ({ h, rows }: { h: string[]; rows: React.ReactNode[][] }) => (
 const Dot = ({ ok, t }: { ok: boolean | null; t: string }) => <span className={ok ? 'text-ok' : ok === null ? 'text-insuf' : 'text-err'}>{ok ? '●' : '○'} {t}</span>
 
 export function Sources() {
-  const { d } = useP1()
+  const { d } = useP1(); const { d: fr } = useFR()
   return (
     <>
       <PageHead title="資料來源" en="Data Sources" sub="只用公開、可合法再利用的資料；授權寫在每筆證據上" />
@@ -19,7 +19,8 @@ export function Sources() {
         [<a className="text-cyan" href="https://archive.ics.uci.edu/dataset/179/secom" target="_blank" rel="noreferrer">UCI SECOM</a>, 'P1', 'CC BY 4.0', '每週自動重跑', <span className="num">{d?.generated ?? '—'}</span>, <Dot ok t="正常" />],
         [<a className="text-cyan" href="https://data.uspto.gov/apis/getting-started" target="_blank" rel="noreferrer">USPTO Open Data Portal</a>, 'P3', '美國政府公開資料', '每日', '—', <Dot ok={null} t="等待金鑰" />],
         [<a className="text-cyan" href="https://www.ecfr.gov/" target="_blank" rel="noreferrer">eCFR（美國聯邦法規）</a>, 'P4', '公有領域', '每日快照', '—', <Dot ok={null} t="建置中" />],
-        [<a className="text-cyan" href="https://www.federalregister.gov/developers/documentation/api/v1" target="_blank" rel="noreferrer">Federal Register API</a>, 'P2／P4', '公有領域', '每日', '—', <Dot ok={null} t="建置中" />],
+        [<a className="text-cyan" href="https://www.federalregister.gov/developers/documentation/api/v1" target="_blank" rel="noreferrer">Federal Register API</a>, 'P4', '公有領域', '每日自動', <span className="num">{fr?.generated.replace('T', ' ') ?? '—'}</span>, <Dot ok={!!fr} t={fr ? `正常（${fr.n} 件）` : '讀取中'} />],
+        [<a className="text-cyan" href="https://www.naturalearthdata.com/" target="_blank" rel="noreferrer">Natural Earth 世界地圖</a>, '總覽', '公有領域', '固定', '—', <Dot ok t="正常" />],
       ]} /></Card>
     </>
   )

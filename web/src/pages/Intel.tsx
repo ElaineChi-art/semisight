@@ -1,55 +1,147 @@
+import { useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import ReactECharts from 'echarts-for-react'
+import * as echarts from 'echarts'
+import { Cpu, Scale, ShieldAlert, Clock3, AlertTriangle, Zap, Info, CheckCircle2, FileText, Boxes, ArrowRight, Palette, ShieldCheck, Download, Radar } from 'lucide-react'
 import { PageHead } from '../layout'
-import { useP1, useFindings, pct, f3 } from '../data'
-import { Badge, Card, KPI, Empty, useEvidence } from '../ui/kit'
+import { useP1, useFindings, useFR, useJSON, ago, f3 } from '../data'
+import { Globe, Wafer, Docs, Network, Scales, Chip, Spark } from '../ui/art'
+import { Badge, Card, Empty, useEvidence } from '../ui/kit'
 import { useStore } from '../store'
 import { verdict, Loading } from './P1'
 
 const MODS = [
-  { k: 'P1', t: '製造智慧分析', to: '/p1', c: 'border-p1', live: true },
-  { k: 'P2', t: 'AI 文件智慧', to: '/p2', c: 'border-p2', live: false },
-  { k: 'P3', t: '專利智慧分析', to: '/p3', c: 'border-p3', live: false },
-  { k: 'P4', t: '科技風險分析', to: '/p4', c: 'border-p4', live: false },
+  { k: 'P1', en: 'Manufacturing Intelligence', t: '製造資料分析與異常偵測', d: '產線數據分析、異常偵測、品質監控', to: '/p1', bg: 'bg-p1', live: true, art: <Wafer /> },
+  { k: 'P2', en: 'AI Document Intelligence', t: 'AI 技術文件智慧分析', d: '文件檢索、RAG 問答、引用驗證', to: '/p2', bg: 'bg-p2', live: false, art: <Docs /> },
+  { k: 'P3', en: 'Patent Intelligence', t: '半導體專利與技術情報', d: '專利地圖、技術群集、趨勢分析', to: '/p3', bg: 'bg-p3', live: false, art: <Network /> },
+  { k: 'P4', en: 'Risk Intelligence', t: '科技風險情報與法規監控', d: '法規動態、風險評估、情境模擬', to: '/p4', bg: 'bg-p4', live: false, art: <Scales /> },
 ]
 
 export function Overview() {
-  const { d, err } = useP1(); const fs = useFindings(); const open = useEvidence()
+  const { d, err } = useP1(); const fs = useFindings(); const open = useEvidence(); const { d: fr } = useFR()
+  const audit = useStore(s => s.audit)
   if (err) return <Empty title="資料載入失敗" why={err} />
   if (!d) return <Loading />
   const pend = fs.filter(f => f.review_status === 'pending')
-  const age = Math.round((Date.now() - new Date(d.generated).getTime()) / 864e5)
+  const age = Math.max(0, Math.round((Date.now() - new Date(d.generated + 'T00:00:00').getTime()) / 864e5))
   const v = verdict(d)
+  const rules = fr ? fr.docs.filter(x => x.type === 'Rule').slice(0, 3) : []
+  const act = [
+    ...(fr ? fr.docs.slice(0, 2).map(x => ({ at: x.publication_date, icon: 'reg', t: x.type === 'Rule' ? '新法規發布（BIS）' : 'BIS 公告', s: x.title, href: x.html_url })) : []),
+    { at: d.generated, icon: 'ok', t: 'P1 製造分析重跑完成', s: `${Object.keys(d.results.models).length} 個模型・資料雜湊 ${d.data_hash.slice(0, 8)}`, href: '#/p1/run' },
+    { at: d.generated, icon: 'warn', t: '模型漂移警示', s: `${d.results.drift_summary.psi_gt_0_25} 個特徵 PSI > 0.25`, href: '#/p1/drift' },
+    ...audit.slice(0, 3).map(a => ({ at: a.at, icon: 'doc', t: `${a.who}・${a.action}`, s: `${a.target}${a.after ? ' → ' + a.after : ''}`, href: '#/admin/audit' })),
+  ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 5)
+  const ICON: Record<string, ReactNode> = { reg: <Info size={16} className="text-blue" />, ok: <CheckCircle2 size={16} className="text-ok" />, warn: <AlertTriangle size={16} className="text-warn" />, doc: <FileText size={16} className="text-ai" /> }
   return (
-    <>
-      <PageHead title="高階主管總覽" en="Executive Overview" sub={<>資料截止 <span className="num">{d.generated.slice(0, 10)}</span>　所有數字都能點進去看來源</>} />
-      <Card title="主管摘要" className="mb-4" right={<Badge s="model" />}>
+    <div className="space-y-4">
+      {/* 主視覺 */}
+      <section className="relative overflow-hidden rounded-[10px] border border-line bg-[linear-gradient(120deg,#0A1A2E_0%,#0D2442_60%,#0B1C34_100%)] p-5 lg:p-6">
+        <Globe className="pointer-events-none absolute -right-24 -top-40 h-[560px] w-[560px] opacity-90" />
+        <div className="relative">
+          <div className="flex items-center gap-2 text-[11px] tracking-[.18em] text-cyan"><Radar size={14} />SEMICONDUCTOR INTELLIGENCE OVERVIEW</div>
+          <h1 className="mt-2 text-[30px] font-semibold leading-tight lg:text-[36px]">情報總覽 <span className="font-normal text-t2">Intelligence Overview</span></h1>
+          <p className="mt-1 text-[14px] text-t2">技術版圖・風險監控・證據追蹤　｜　資料截止 <span className="num">{d.generated}</span></p>
+          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <Kpi icon={<Cpu size={26} />} label="核心專利集" value="—" note="等待 USPTO 金鑰" dim />
+            <Kpi icon={<Scale size={26} />} label="BIS 出口管制文件" value={fr ? fr.n : '…'} note={fr ? `近 24 個月・規則 ${fr.by_type.Rule ?? 0} 件` : ''} spark={fr?.monthly_all} to="/p4" />
+            <Kpi icon={<ShieldAlert size={26} />} label="待審結論" value={pend.length} note="法律類一律人工確認" tone={pend.length ? 'text-warn' : 'text-ok'} to="/review" />
+            <Kpi icon={<Clock3 size={26} />} label="資料時效" value={<>{age}<span className="ml-1 text-[14px] text-t2">天</span></>} note={fr ? `法規更新於 ${fr.generated.slice(0, 10)}` : ''} />
+          </div>
+        </div>
+      </section>
+
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]">
+        <Landscape />
+        <Card title={<span className="flex items-center gap-2"><AlertTriangle size={18} className="text-err" />風險監控</span>} sub="Risk Monitor" right={fr && <span className="rounded-[6px] bg-err/15 px-2 py-0.5 text-[11px] text-err">半導體相關 {fr.n_semi}</span>}>
+          {!fr ? <p className="text-[13px] text-t2">載入法規資料…</p> : <>
+            <ul className="divide-y divide-line">
+              {[['出口管制規則', fr.monthly_rule, '#F06464', fr.by_type.Rule ?? 0], ['全部 BIS 文件', fr.monthly_all, '#F4B740', fr.n], ['提到半導體', fr.monthly_semi, '#20C7F7', fr.n_semi]].map(([t, s, c, n]) => (
+                <li key={t as string} className="flex items-center gap-3 whitespace-nowrap py-2.5 text-[13px]"><span className="h-2.5 w-2.5 rounded-full" style={{ background: c as string }} /><span className="flex-1">{t as string}</span><span className="num w-10 text-right">{n as number}</span><Spark data={(s as number[]).slice(-12)} color={c as string} w={96} h={28} /></li>))}
+            </ul>
+            <p className="mt-1 text-[11px] text-t2">折線＝近 12 個月每月件數；來源 Federal Register 官方 API</p>
+            {rules[0] && <a href={rules[0].html_url} target="_blank" rel="noreferrer" className="mt-3 flex gap-2 rounded-[8px] border border-line bg-s1 p-2.5 text-[12px] hover:border-warn/60"><Zap size={14} className="mt-0.5 shrink-0 text-warn" /><span>最新規則 <span className="num text-t2">{rules[0].publication_date}</span>：{rules[0].title}</span></a>}
+          </>}
+        </Card>
+        <Card title="證據動態" sub="Evidence Activity" right={<Link to="/feed" className="text-[12px] text-cyan hover:underline">全部 →</Link>}>
+          <ol className="relative space-y-3 before:absolute before:bottom-2 before:left-[11px] before:top-2 before:w-px before:bg-line">
+            {act.map((a, i) => (
+              <li key={i} className="relative flex gap-3">
+                <span className="z-[1] grid h-6 w-6 shrink-0 place-items-center rounded-full border border-line bg-s2">{ICON[a.icon]}</span>
+                <a href={a.href} target={a.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer" className="min-w-0 flex-1 hover:text-cyan"><div className="text-[13px]">{a.t}</div><div className="truncate text-[11px] text-t2">{a.s}</div><div className="text-[11px] text-t2">{ago(a.at)}</div></a>
+              </li>))}
+          </ol>
+        </Card>
+      </div>
+
+      <Card title="主管摘要" right={<Badge s="model" />}>
         <ul className="space-y-1.5 text-[14px]">
-          <li>• <b>製造（P1）</b>：已用公開 SECOM 資料完成第一輪。模型{v.sig.length ? '有部分' : <b className="text-warn">尚未</b>}穩定贏過隨機基準（{f3(v.b)}），主因是 {d.results.drift_summary.psi_gt_0_25} 個特徵在後期漂移。<b>建議：先做漂移校正與重新取樣，再談上線。</b></li>
-          <li>• <b>專利（P3）</b>：資料管線待接上 USPTO 官方 API（需要金鑰），目前沒有專利數字，不顯示假資料。</li>
-          <li>• <b>審查</b>：{pend.length} 項結論等待人工確認；法律類結論一律要人工確認後才能進報告。</li>
+          <li>• <b>製造（P1）</b>：模型{v.sig.length ? '有部分' : <b className="text-warn">尚未</b>}穩定贏過隨機基準（{f3(v.b)}），主因是 {d.results.drift_summary.psi_gt_0_25} 個特徵在後期漂移。建議先做漂移校正再談上線。<button className="ml-1 text-cyan hover:underline" onClick={() => { const f = fs.find(x => x.statement.includes('分布')); if (f) open(f) }}>證據</button></li>
+          {fr && <li>• <b>風險（P4）</b>：BIS 近 24 個月發布 {fr.n} 件文件，其中 {fr.by_type.Rule ?? 0} 件為規則、{fr.n_semi} 件提到半導體。<Link to="/p4" className="ml-1 text-cyan hover:underline">法規時間軸</Link></li>}
+          <li>• <b>專利（P3）</b>：等待 USPTO 官方 API 金鑰，目前不顯示專利數字。</li>
         </ul>
       </Card>
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KPI label="核心專利集" value="—" note="等待 USPTO 金鑰後自動計算" tone="insuf" />
-        <KPI label="技術群集" value="—" note="等待 P3 資料" tone="insuf" />
-        <KPI label="待審結論" value={pend.length} unit="項" tone={pend.length ? 'warn' : 'ok'} note={<Link to="/review" className="text-cyan hover:underline">前往審查 →</Link>} />
-        <KPI label="平均證據時效" value={age} unit="天" note="距最近一次資料產生" />
+
+      <div>
+        <div className="mb-3 flex items-center justify-between"><h2 className="flex items-center gap-2 text-[18px] font-semibold"><Boxes size={20} className="text-cyan" />分析模組 Intelligence Modules</h2></div>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {MODS.map(m => (
+            <Link key={m.k} to={m.to} className="group relative h-[150px] overflow-hidden rounded-[10px] border border-line bg-s2 p-4 hover:border-cyan/60">
+              <div className="pointer-events-none absolute -bottom-6 -right-4 h-[150px] w-[170px] opacity-80 transition group-hover:opacity-100">{m.art}</div>
+              <div className="relative flex items-start gap-3">
+                <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-[8px] text-[17px] font-bold text-white ${m.bg}`}>{m.k}</span>
+                <div><div className="text-[15px] font-semibold">{m.en}</div><div className="text-[12px] text-t2">{m.t}</div></div>
+              </div>
+              <div className="relative mt-4 max-w-[60%] text-[12px] text-t2">{m.d}</div>
+              <span className="absolute bottom-3 left-4 text-[11px]">{m.live ? <span className="text-ok">● 運作中</span> : m.k === 'P4' ? <span className="text-warn">◐ 法規動態已上線</span> : <span className="text-insuf">○ 建置中</span>}</span>
+              <ArrowRight size={28} className="absolute bottom-3 right-3 rounded-full border border-line bg-bg/70 p-1.5 text-t1" />
+            </Link>))}
+        </div>
       </div>
-      <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
-        <Card title="四大模組狀態">
-          <div className="grid gap-3 sm:grid-cols-2">{MODS.map(m => (
-            <Link key={m.k} to={m.to} className={`rounded-[6px] border-l-4 ${m.c} bg-s1 p-3 hover:bg-s3`}>
-              <div className="flex items-center justify-between"><span className="text-[13px] text-t2">{m.k}</span>{m.live ? <span className="text-[11px] text-ok">● 運作中</span> : <span className="text-[11px] text-insuf">○ 建置中</span>}</div>
-              <div className="mt-1 text-[15px] font-semibold">{m.t}</div>
-              {m.k === 'P1' && <div className="mt-1 text-[12px] text-t2 num">{d.quality.n_samples} 樣本・6 模型・失敗率 {pct(d.quality.fail_rate)}</div>}
-            </Link>))}</div>
-        </Card>
-        <Card title="待辦" right={<Link to="/review" className="text-[12px] text-cyan hover:underline">全部</Link>}>
-          {pend.length === 0 ? <p className="text-[13px] text-t2">沒有待審項目。</p> :
-            <ul className="space-y-2">{pend.map(f => <li key={f.finding_id}><button onClick={() => open(f)} className="w-full rounded-[6px] bg-s1 p-2 text-left text-[13px] hover:bg-s3"><span className="mr-1 text-[11px] text-p1">{f.module}</span>{f.statement}</button></li>)}</ul>}
-        </Card>
+
+      <section className="grid gap-4 rounded-[10px] border border-line bg-s1 p-4 lg:grid-cols-[1fr_1fr_1fr_1fr_1.3fr]">
+        <Feat icon={<Palette size={22} />} t="設計系統" s={<div className="mt-1 flex gap-1.5">{['#3B82F6', '#35C99A', '#F4B740', '#E18A52', '#20C7F7', '#9B8AFB'].map(c => <span key={c} className="h-4 w-4 rounded-full" style={{ background: c }} />)}</div>} />
+        <Feat icon={<ShieldCheck size={22} />} t="證據帳本" s="完整證據追溯・四條強制規則" />
+        <Feat icon={<Boxes size={22} />} t="企業級權限" s="RBAC 角色權限・稽核紀錄" />
+        <Feat icon={<Download size={22} />} t="多格式匯出" s="PDF・Markdown" />
+        <div className="relative flex items-center overflow-hidden rounded-[8px] bg-[linear-gradient(90deg,#0D1B2A,#102A4A)] px-4 py-3">
+          <div className="relative z-[1]"><div className="text-[22px] font-semibold">SemiSight <span className="text-cyan">2.0</span></div><div className="text-[12px] text-t2">Smarter Intelligence. Greater Decisions.</div></div>
+          <div className="absolute -right-6 top-1/2 h-[110px] w-[180px] -translate-y-1/2 opacity-90"><Chip /></div>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function Kpi({ icon, label, value, note, spark, tone = 'text-t1', dim, to }: { icon: ReactNode; label: string; value: ReactNode; note?: ReactNode; spark?: number[]; tone?: string; dim?: boolean; to?: string }) {
+  const body = (
+    <div className={`flex h-full items-center gap-3 rounded-[10px] border border-line bg-s1/70 p-4 backdrop-blur ${to ? 'hover:border-cyan/60' : ''} ${dim ? 'opacity-70' : ''}`}>
+      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[10px] border border-cyan/30 bg-cyan/10 text-cyan">{icon}</span>
+      <div className="min-w-0 flex-1"><div className="text-[12px] text-t2">{label}</div><div className={`num text-[26px] font-semibold leading-tight ${tone}`}>{value}</div>{note && <div className="truncate text-[11px] text-t2">{note}</div>}</div>
+      {spark && <div className="hidden sm:block"><Spark data={spark.slice(-12)} w={90} h={40} /></div>}
+    </div>
+  )
+  return to ? <Link to={to}>{body}</Link> : body
+}
+const Feat = ({ icon, t, s }: { icon: ReactNode; t: string; s: ReactNode }) => (
+  <div className="flex gap-3 border-line lg:border-r lg:pr-4"><span className="mt-0.5 text-cyan">{icon}</span><div><div className="text-[14px] font-semibold">{t}</div><div className="text-[12px] text-t2">{s}</div></div></div>
+)
+
+function Landscape() {
+  const { d: geo } = useJSON<object>('world.json')
+  const [reg, setReg] = useState('全球')
+  const view: Record<string, { center?: number[]; zoom: number }> = { 全球: { center: [15, 20], zoom: 1.25 }, 台灣: { center: [121, 23.7], zoom: 9 }, 美國: { center: [-98, 39], zoom: 3.2 }, 中國: { center: [104, 35], zoom: 3.2 }, 歐盟: { center: [12, 50], zoom: 4 } }
+  if (geo && !echarts.getMap('world')) echarts.registerMap('world', geo as never)
+  return (
+    <Card title="技術版圖" sub="Technology Landscape" right={<div className="flex gap-1 text-[12px]">{Object.keys(view).map(k => <button key={k} onClick={() => setReg(k)} className={`rounded-[6px] px-2 py-0.5 ${reg === k ? 'bg-blue/30 text-t1' : 'text-t2 hover:text-t1'}`}>{k}</button>)}</div>}>
+      <div className="relative h-[300px]">
+        {geo && <ReactECharts style={{ height: 300 }} notMerge option={{
+          backgroundColor: 'transparent',
+          geo: { map: 'world', roam: true, ...view[reg], itemStyle: { areaColor: '#0F2742', borderColor: '#2B6CB0', borderWidth: .6, shadowColor: 'rgba(32,199,247,.35)', shadowBlur: 8 }, emphasis: { itemStyle: { areaColor: '#164A7A' }, label: { color: '#E8EEF5' } }, label: { show: false } },
+        }} />}
+        <div className="pointer-events-none absolute inset-x-0 bottom-2 mx-auto w-fit max-w-[90%] rounded-[8px] border border-line bg-bg/85 px-3 py-2 text-center text-[12px] text-t2">各國專利申請人分布：接上 USPTO 專利資料後自動標示（目前不放示意數字）</div>
       </div>
-    </>
+    </Card>
   )
 }
 

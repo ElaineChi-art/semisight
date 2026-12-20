@@ -2,6 +2,7 @@ import { HashRouter, Route, Routes } from 'react-router-dom'
 import { Layout } from './layout'
 import { EvidenceProvider, Empty } from './ui/kit'
 import P1 from './pages/P1'
+import P4 from './pages/P4'
 import { Overview, Feed, Search, Module } from './pages/Intel'
 import { Ledger, Review, History } from './pages/Evidence'
 import { ReportCenter, Exports } from './pages/Reports'
@@ -19,7 +20,7 @@ export default function App() {
             <Route path="p1/*" element={<P1 />} />
             <Route path="p2" element={<Module k="P2" />} />
             <Route path="p3" element={<Module k="P3" />} />
-            <Route path="p4" element={<Module k="P4" />} />
+            <Route path="p4" element={<P4 />} />
             <Route path="evidence" element={<Ledger />} />
             <Route path="review" element={<Review />} />
             <Route path="history" element={<History />} />

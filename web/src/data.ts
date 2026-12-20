@@ -58,3 +58,25 @@ export function useFindings(): Finding[] {
 }
 export const pct = (x: number, d = 1) => (x * 100).toFixed(d) + '%'
 export const f3 = (x: number) => x.toFixed(3)
+
+export type FRDoc = { title: string; publication_date: string; type: string; html_url: string; document_number: string; effective_on: string | null; abstract: string; action: string | null; semiconductor: boolean }
+export type FR = { generated: string; source: string; agency: string; since: string; months: string[]; monthly_all: number[]; monthly_rule: number[]; monthly_semi: number[]; by_type: Record<string, number>; n: number; n_semi: number; docs: FRDoc[] }
+const jcache: Record<string, unknown> = {}
+export function useJSON<T>(name: string) {
+  const [d, setD] = useState<T | null>((jcache[name] as T) ?? null)
+  const [err, setErr] = useState('')
+  useEffect(() => {
+    if (jcache[name]) return
+    fetch(import.meta.env.BASE_URL + 'data/' + name).then(r => { if (!r.ok) throw new Error(r.status + ''); return r.json() })
+      .then(j => { jcache[name] = j; setD(j) }).catch(e => setErr('資料載入失敗：' + e.message))
+  }, [name])
+  return { d, err }
+}
+export const useFR = () => useJSON<FR>('p4_fr.json')
+export function ago(iso: string) {
+  if (iso.length <= 10) { const n = Math.round((new Date(new Date().toDateString()).getTime() - new Date(iso + 'T00:00:00').getTime()) / 864e5); return n <= 0 ? '今天' : n === 1 ? '昨天' : `${n} 天前` }
+  const s = (Date.now() - new Date(iso.length <= 10 ? iso + 'T00:00:00' : iso).getTime()) / 1000
+  if (s < 3600) return `${Math.max(1, Math.round(s / 60))} 分鐘前`
+  if (s < 86400) return `${Math.round(s / 3600)} 小時前`
+  return `${Math.round(s / 86400)} 天前`
+}
