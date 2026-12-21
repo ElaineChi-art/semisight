@@ -50,7 +50,7 @@ export const WithProv = ProvCtx.Provider
 export function ChartSource({ prov }: { prov?: unknown }) {
   const ctx = useContext(ProvCtx), p = prov ?? ctx
   if (!p || provProblems(p).length) return <div role="alert" className="mt-2 text-[11px] text-err">來源不完整，請勿引用這張圖</div>
-  const x = p as Prov, names = [...new Set(x.inputs.map(i => new URL(i.source_url).hostname.replace(/^www\./, '')))].join('、')
+  const x = p as Prov, names = [...new Set(x.inputs.map(i => (i.note?.includes('鏡像') ? 'USPTO，經 ' : '') + new URL(i.source_url).hostname.replace(/^www\./, '') + (i.note?.includes('鏡像') ? ' 鏡像' : '')))].join('、')
   return <div data-chart-source className="mt-2 border-t border-line pt-2 text-[11px] text-t2">來源 {names}・取得 <span className="num">{x.inputs[0].retrieved}</span>・<span className="num">{x.artifact_id}・{x.code_version.slice(0, 11)}</span></div>
 }
 export function Chart({ title, sub, option, height = 300, foot, prov, alt, minWidth }: { title: string; sub?: string; option: object; height?: number; foot?: ReactNode; prov?: unknown; alt?: string; minWidth?: number }) {
@@ -160,7 +160,7 @@ export function MethodLimits({ prov, method, limits }: { prov: unknown; method?:
           <ul className="list-disc pl-5 text-[12px]">{p.inputs.map((i, k) => <li key={k}><a className="text-cyan hover:underline" href={i.source_url} target="_blank" rel="noreferrer">{i.name}</a>・取得 {i.retrieved}・{i.license}{i.version && `・${i.version}`}{i.sha256 && <span className="num">・SHA-256 {i.sha256.slice(0, 12)}…</span>}</li>)}</ul>
         </div>
       </details>
-      <div className="rounded-[6px] border border-warn/40 bg-warn/5 p-3 text-[13px]">
+      <div data-limits className="rounded-[6px] border border-warn/40 bg-warn/5 p-3 text-[13px]">
         <div className="font-semibold text-warn">限制</div>
         <ul className="mt-1 list-disc space-y-0.5 pl-5 text-t2">{[...(limits ?? []), ...p.limitations].map((l, i) => <li key={i}>{l}</li>)}</ul>
       </div>

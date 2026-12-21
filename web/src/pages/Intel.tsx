@@ -136,7 +136,7 @@ function Landscape() {
   const max = Math.max(...known.map(c => c.n), 1)
   const tot = p3?.summary.n_adv ?? 1
   return (
-    <Card title="技術版圖" sub="Technology Landscape・先進封裝專利權人所在地" right={<div className="flex gap-1 text-[12px]">{Object.keys(view).map(k => <button key={k} onClick={() => setReg(k)} className={`rounded-[6px] px-2 py-0.5 ${reg === k ? 'bg-blue/30 text-t1' : 'text-t2 hover:text-t1'}`}>{k}</button>)}</div>}>
+    <Card title="技術版圖" sub="Technology Landscape・先進封裝專利權人所在地" right={<div className="flex gap-1 text-[12px]">{Object.keys(view).map(k => <button key={k} aria-pressed={reg === k} onClick={() => setReg(k)} className={`rounded-[6px] px-2 py-0.5 ${reg === k ? 'bg-blue/30 text-t1' : 'text-t2 hover:text-t1'}`}>{k}</button>)}</div>}>
       <div className="relative h-[300px]">
         {geo && <WorldMap geo={geo} height={300} option={{
           backgroundColor: 'transparent', tooltip: { formatter: (p: { name: string; value: number }) => `${p.name}：${isNaN(p.value) ? 0 : p.value} 件` },
@@ -198,10 +198,10 @@ export function P2() {
 
 function HeroAsk() {
   const [q, setQ] = useState(''); const nav = useNavigate()
-  const go = (x: string) => x.trim() && nav('/research?q=' + encodeURIComponent(x.trim()))
+  const go = (x: string) => nav('/research' + (x.trim() ? '?q=' + encodeURIComponent(x.trim()) : ''))
   return <form onSubmit={e => { e.preventDefault(); go(q) }} className="mt-5 max-w-[760px]">
     <div className="flex flex-col gap-2 rounded-[12px] border border-cyan/30 bg-bg/60 p-2 backdrop-blur sm:flex-row">
-      <input value={q} onChange={e => setQ(e.target.value)} placeholder="輸入技術主題，AI 幫你做專利檢索與競爭者分析（例如：HBM 混合鍵合）" className="h-12 flex-1 bg-transparent px-3 text-[15px] outline-none placeholder:text-t2/70" />
+      <input aria-label="技術主題" value={q} onChange={e => setQ(e.target.value)} placeholder="輸入技術主題，AI 幫你做專利檢索與競爭者分析（例如：HBM 混合鍵合）" className="h-12 flex-1 bg-transparent px-3 text-[15px] outline-none placeholder:text-t2/70" />
       <button className="flex h-12 items-center justify-center gap-2 rounded-[8px] bg-gradient-to-r from-cyan to-blue px-5 font-semibold text-bg"><Sparkles size={16} />AI 專利研究</button>
     </div>
     <div className="mt-2 flex flex-wrap gap-2 text-[12px] text-t2">{['CoWoS 先進封裝', 'HBM 混合鍵合', '玻璃基板封裝'].map(x => <button type="button" key={x} onClick={() => go(x)} className="rounded-full border border-line bg-bg/40 px-3 py-0.5 hover:border-cyan hover:text-t1">{x}</button>)}</div>

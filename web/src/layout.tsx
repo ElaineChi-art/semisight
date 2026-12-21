@@ -71,7 +71,7 @@ export function Layout() {
         {open && <div className="fixed inset-0 z-20 bg-black/50 lg:hidden" onClick={() => setOpen(false)} />}
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar onMenu={() => setOpen(true)} />
-          <main id="main" className="mx-auto w-full max-w-[1480px] flex-1 p-4 lg:p-5"><Suspense fallback={<div role="status" className="grid h-60 place-items-center text-t2">載入中…</div>}><Outlet /></Suspense></main>
+          <main id="main" className="mx-auto w-full max-w-[1480px] flex-1 p-4 lg:p-5"><Suspense fallback={<div role="status" className="grid h-60 place-items-center text-t2">載入中…</div>}><Outlet /></Suspense><PageLimits /></main>
           <footer className="border-t border-line px-6 py-3 text-[11px] text-t2">公開展示版：資料與運算全部公開、可重現；審查、角色、報告紀錄只存在你的瀏覽器，不會上傳。</footer>
         </div>
       </div>
@@ -108,6 +108,29 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
       </div>
     </header>
   )
+}
+
+/** 沒有專屬資料契約的頁面，在頁尾寫明這一頁不能證明什麼（分析頁的限制由各頁的資料檔帶出） */
+const LIMITS: Record<string, string[]> = {
+  '/': ['這裡是各模組的摘要；每個數字的範圍與限制，請點進該模組頁尾看。', '「待審結論」由程式產生，還沒有人確認過。'],
+  '/feed': ['事件時間是資料檔產生或公報發布的日期，不是事情在產業上發生的日期。', '只收錄本站有資料的事件，沒有出現不代表沒發生。'],
+  '/search': ['只比對文字是否出現，不懂同義詞；搜不到不代表沒有。', '只搜結論、特徵與模型名稱；搜專利請到專利情報的「專利搜尋」。'],
+  '/p2': ['文件模組尚未建立，本頁沒有任何分析結果可以引用。'],
+  '/evidence': ['證據只證明「原始資料這樣寫」，不證明結論一定正確。', 'P1 的證據引自本站自己的執行報告，不是獨立第三方驗證。'],
+  '/review': ['審查只存在你的瀏覽器，換裝置就看不到，也不會改變別人看到的內容。', '角色可以自由切換，沒有登入驗證，不能當成正式簽核。'],
+  '/history': ['紀錄存在你的瀏覽器，清除瀏覽資料就會消失，不能當成正式稽核證據。'],
+  '/reports': ['報告只收錄在這個瀏覽器確認過的結論；沒有經過第三方複核。', '匯出的是當下的資料版本，之後資料更新不會回頭改舊報告。'],
+  '/exports': ['只記錄這個瀏覽器匯出過的報告，不含報告檔案本身。'],
+  '/admin/sources': ['燈號只表示資料檔讀得到或驗證有通過，不代表原始來源網站此刻正常。'],
+  '/admin/models': ['參數是固定設定，沒有大規模搜尋最佳組合；換參數結果可能不同。'],
+  '/admin/roles': ['這是示範用的權限設計，沒有真正的帳號與登入，不能保護機密。'],
+  '/admin/audit': ['紀錄只存在你的瀏覽器，使用者可以自行清除，不具不可竄改性。'],
+  '/admin/health': ['狀態是你打開這一頁時的檢查結果，不是持續監控。'],
+}
+function PageLimits() {
+  const xs = LIMITS[useLocation().pathname]
+  if (!xs) return null
+  return <section aria-label="限制" data-limits className="mt-6 rounded-[6px] border border-warn/40 bg-warn/5 p-3 text-[13px]"><div className="font-semibold text-warn">限制</div><ul className="mt-1 list-disc space-y-0.5 pl-5 text-t2">{xs.map(x => <li key={x}>{x}</li>)}</ul></section>
 }
 
 export function PageHead({ title, en, sub, right }: { title: string; en?: string; sub?: ReactNode; right?: ReactNode }) {

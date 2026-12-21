@@ -5,12 +5,12 @@ import { Badge, Card, Empty, type Finding } from '../ui/kit'
 import { useStore, ROLE_CAN } from '../store'
 import { Loading } from './P1'
 
-const TPL = [
+const TPL: { k: string; m?: string; t: string; s: string }[] = [
   { k: 'Executive Brief', t: '主管簡報', s: '核心結論、重要變化、風險、待決策事項' },
-  { k: 'Manufacturing Analysis', t: '製造分析報告', s: '資料品質、模型比較、漂移、限制' },
-  { k: 'AI Document Research', t: 'AI 文件研究', s: '問題、答案、逐句出處（P2 上線後可用）' },
-  { k: 'Patent Landscape', t: '專利版圖', s: '技術分布、申請人、區域、趨勢' },
-  { k: 'Technology Risk', t: '科技風險', s: '尚無可用結論（P4 目前只有法規時間軸）' },
+  { k: 'Manufacturing Analysis', m: 'P1', t: '製造分析報告', s: '資料品質、模型比較、漂移、限制' },
+  { k: 'AI Document Research', m: 'P2', t: 'AI 文件研究', s: '問題、答案、逐句出處（P2 上線後可用）' },
+  { k: 'Patent Landscape', m: 'P3', t: '專利版圖', s: '技術分布、申請人、區域、趨勢' },
+  { k: 'Technology Risk', m: 'P4', t: '科技風險', s: '尚無可用結論（P4 目前只有法規時間軸）' },
   { k: 'Evidence Dossier', t: '證據卷宗', s: '每項結論的全部證據與審查軌跡' },
 ]
 const ST: Record<string, string> = { pending: '等待審查', confirmed: '人工已確認', rejected: '已駁回', insufficient: '證據不足', model: 'AI 模型產出' }
@@ -28,17 +28,18 @@ function build(tpl: string, fs: Finding[], meta: { asOf: string; git: string; ha
 }
 
 export function ReportCenter() {
-  const { d } = useP1(); const fs = useFindings(); const { role, addReport } = useStore()
+  const { d } = useP1(); const every = useFindings(); const { role, addReport } = useStore()
   const [tpl, setTpl] = useState(TPL[0].k); const [pick, setPick] = useState<string[]>([])
   if (!d) return <Loading />
+  const mod = TPL.find(t => t.k === tpl)!.m, fs = every.filter(f => !mod || f.module === mod) // 範本決定收錄哪個模組的結論
   const can = ROLE_CAN[role].includes('report')
   const ok = fs.filter(f => f.review_status === 'confirmed')
   const chosen = ok.filter(f => pick.includes(f.finding_id))
   const md = build(TPL.find(t => t.k === tpl)!.t, chosen, { asOf: d.generated.slice(0, 10), git: d.git, hash: d.data_hash, who: role, limits: d.provenance.limitations })
   const dl = (name: string, body: string, type: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000) }
-  const exportMd = () => { const r = addReport({ template: tpl, findings: pick, asOf: d.generated.slice(0, 10) }); dl(`semisight_${r.id}.md`, md, 'text/markdown') }
+  const exportMd = () => { const r = addReport({ template: tpl, findings: chosen.map(f => f.finding_id), asOf: d.generated.slice(0, 10) }); dl(`semisight_${r.id}.md`, md, 'text/markdown') }
   const exportPdf = () => {
-    const r = addReport({ template: tpl + '（PDF）', findings: pick, asOf: d.generated.slice(0, 10) })
+    const r = addReport({ template: tpl + '（PDF）', findings: chosen.map(f => f.finding_id), asOf: d.generated.slice(0, 10) })
     const w = window.open('', '_blank'); if (!w) return
     const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
     const html = esc(md).split('\n').map(l => l.startsWith('# ') ? `<h1>${l.slice(2)}</h1>` : l.startsWith('## ') ? `<h2>${l.slice(3)}</h2>` : l.startsWith('### ') ? `<h3>${l.slice(4)}</h3>` : l.startsWith('&gt; ') || l === '&gt;' ? `<blockquote>${l.slice(5)}</blockquote>` : l.startsWith('- ') ? `<li>${l.slice(2)}</li>` : l === '---' ? '<hr>' : l ? `<p>${l}</p>` : '').join('')
@@ -53,9 +54,9 @@ export function ReportCenter() {
           <Card title="1. 範本"><div className="space-y-1.5">{TPL.map(t => (
             <label key={t.k} className={`block cursor-pointer rounded-[6px] border p-2 ${tpl === t.k ? 'border-cyan bg-s1' : 'border-line'}`}><input type="radio" className="mr-2" checked={tpl === t.k} onChange={() => setTpl(t.k)} /><span className="text-[13px]">{t.t}</span><div className="ml-5 text-[11px] text-t2">{t.s}</div></label>))}</div></Card>
           <Card title="2. 結論" sub="只有「人工已確認」的結論能放進報告">
-            {fs.length === 0 ? <p className="text-[13px] text-t2">沒有結論。</p> : <ul className="space-y-2">{fs.map(f => { const en = f.review_status === 'confirmed'; return (
+            {fs.length === 0 ? <p className="text-[13px] text-t2">這個範本對應的模組還沒有結論，暫時不能產生報告。</p> : <ul className="space-y-2">{fs.map(f => { const en = f.review_status === 'confirmed'; return (
               <li key={f.finding_id}><label className={`flex gap-2 text-[13px] ${en ? 'cursor-pointer' : 'opacity-50'}`}><input type="checkbox" disabled={!en} checked={pick.includes(f.finding_id)} onChange={e => setPick(p => e.target.checked ? [...p, f.finding_id] : p.filter(x => x !== f.finding_id))} /><span><Badge s={f.review_status} /> {f.statement}</span></label></li>) })}</ul>}
-            {ok.length === 0 && <p className="mt-3 text-[12px] text-warn">還沒有已確認的結論。先到「待審查」確認，再回來產報告。</p>}
+            {fs.length > 0 && ok.length === 0 && <p className="mt-3 text-[12px] text-warn">還沒有已確認的結論。先到「待審查」確認，再回來產報告。</p>}
           </Card>
         </div>
         <Card title="3. 預覽" right={<div className="flex gap-2">
