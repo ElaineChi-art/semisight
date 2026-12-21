@@ -19,7 +19,7 @@
 ## P1 製造資料分析與異常偵測（UCI SECOM）
 
 - 檔案：`p1.json`（`p1.results.v2`）
-- 產生：2026-12-21T14:06:49｜程式版本 `git:285b58d7bad7`｜`python scripts/fetch_secom.py && python scripts/run_p1.py`
+- 產生：2026-12-21T14:09:21｜程式版本 `git:456cdd67b42f`｜`python scripts/fetch_secom.py && python scripts/run_p1.py`
 - 輸入資料：
   - [secom.data](https://archive.ics.uci.edu/dataset/179/secom)｜授權：CC BY 4.0｜取得 2026-12-21
   - [secom_labels.data](https://archive.ics.uci.edu/dataset/179/secom)｜授權：CC BY 4.0｜取得 2026-12-21
