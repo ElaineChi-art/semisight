@@ -66,7 +66,7 @@ def time_split(df: pd.DataFrame):
 def prep(k_var=0.0):
     return [('impute', SimpleImputer(strategy='median', add_indicator=False)), ('var', VarianceThreshold(k_var)), ('scale', StandardScaler())]
 
-def classifiers(pos_weight: float):
+def classifiers(pos_weight: float, SEED: int = SEED):
     import xgboost as xgb
     return {
         'LR': Pipeline(prep() + [('clf', LogisticRegression(C=0.05, class_weight='balanced', max_iter=4000, random_state=SEED))]),
@@ -216,6 +216,16 @@ def shap_ci(sv, idx, n=1000, seed=SEED) -> dict:
     return {int(i): ([round(float(np.percentile(B[:, i], q)), 5) for q in (2.5, 97.5)], round(float((rank[:, i] < 5).mean()), 3)) for i in idx}
 
 
+def seed_range(name, Xtr, ytr, Xva, yva, Xte, yte, pos_w, n=10) -> dict:
+    """同一個模型只換隨機種子重訓 n 次，看錯誤件數與分數會跳多少（樹模型換處理器也會有同類的差異）。"""
+    rows = []
+    for sd in range(n):
+        m = classifiers(pos_w, sd)[name].fit(Xtr, ytr); e = evaluate(yte, m.predict_proba(Xte)[:, 1], best_f1_threshold(yva, m.predict_proba(Xva)[:, 1]))
+        rows.append((e['fp'], e['fn'], e['pr_auc']))
+    a = np.array(rows, float)
+    return {'n': n, 'fp': [int(a[:, 0].min()), int(a[:, 0].max())], 'fn': [int(a[:, 1].min()), int(a[:, 1].max())], 'pr_auc': [round(float(a[:, 2].min()), 4), round(float(a[:, 2].max()), 4)]}
+
+
 def _params(est, keys) -> dict:
     """從真正訓練用的模型物件讀出參數（不是另外手寫一份），畫面上的參數才不會和程式對不上"""
     p = est.get_params()
@@ -264,6 +274,7 @@ def run(raw_dir: str) -> dict:
         # 錯誤分析（計劃書 V2 §10.6）：測試集「全部」判錯的樣本，各自歸類
         st = scores[cm]; thr = res['models'][cm]['threshold']; cases = []
         res['errors_meta'] = error_analysis(te, Xte, yte, st, thr, sv, kept, F, tr, cases); res['errors_meta']['model'] = cm
+        res['errors_meta']['seed_range'] = seed_range(cm, Xtr, ytr, Xva, yva, Xte, yte, pos_w)
         res['errors'] = cases
     except Exception as e:
         res['shap_error'] = str(e)[:200]

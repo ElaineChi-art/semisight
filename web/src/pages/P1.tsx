@@ -267,10 +267,11 @@ function Explain({ d }: { d: D }) {
 }
 
 function Run({ d }: { d: D }) {
+  const r = d.results
   const fs = useFindings().filter(f => f.module === 'P1'); const open = useEvidence()
   return (
     <Frame question="別人能不能重做出一樣的結果？" prov={d.provenance}
-      answer={<><p><b className="text-ok">可以。</b>資料公開、程式公開、隨機種子固定。</p><p className="text-[13px] text-t2">每次發布都會在雲端重新下載資料、核對雜湊、從頭算一次。</p></>}
+      answer={<><p><b>結論可以，個別數字不一定。</b>隨機森林與 XGBoost 換一台不同處理器的電腦，錯誤件數會變；其他模型實測相同。</p><p className="text-[13px] text-t2">只換隨機種子重訓 {r.errors_meta.seed_range.n} 次，{r.errors_meta.model} 的誤報就在 {r.errors_meta.seed_range.fp.join("–")} 筆之間變動。網站數字以雲端每次發布重算的為準。</p></>}
       decision={<><p><b>不相信數字的話，照下方三行指令自己跑。</b></p><p className="text-[13px] text-t2">雜湊相同，代表用的是同一份資料。</p></>}>
       <Card title="本次執行的結論（都可追溯到證據）">
         <ul className="divide-y divide-line">{fs.map(f => (
@@ -291,7 +292,7 @@ function Run({ d }: { d: D }) {
           <h3 className="mb-1 mt-4 text-[12px] text-t2">原始檔 SHA-256</h3>
           <ul className="space-y-1 text-[11px] num">{Object.entries(d.manifest).map(([k, v]) => <li key={k} className="break-all"><span className="text-t1">{k}</span> <span className="text-t2">{String(v)}</span></li>)}</ul>
         </Card>
-        <Card title="一鍵重跑" sub="任何人都能用同一份公開資料得到同樣數字">
+        <Card title="一鍵重跑" sub="同一份公開資料、同一套程式">
           <pre tabIndex={0} className="num overflow-x-auto rounded-[6px] bg-bg p-3 text-[12px] text-t1">{`git clone https://github.com/ElaineChi-art/semisight
 cd semisight && python -m venv .venv && .venv/bin/pip install -e .
 .venv/bin/python scripts/run_p1.py`}</pre>

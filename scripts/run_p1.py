@@ -1,5 +1,5 @@
 """P1 一鍵重跑：資料校驗 → 品質報告 → 模型 → 指標 → 寫入證據帳本 → 輸出給前端的 JSON"""
-import json, os, sys, subprocess, datetime
+import json, os, platform, sys, subprocess, datetime
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 from semisight.mfg import pipeline as P
 from semisight.core.ledger import Ledger
@@ -46,9 +46,10 @@ prov = A.provenance('p1.results.v2', 'P1 製造資料分析與異常偵測（UCI
            '錯誤分析用 SHAP 局部解釋，判錯樣本依 ERR_RULES 固定規則歸類；漂移用 PSI（訓練集分位數 10 箱）與 KS 檢定。漂移對照組：隨機打散時間重算 20 次；特徵重要度範圍：重抽測試樣本 1000 次。',
     limitations=['SECOM 是 2008 年的匿名資料，590 個特徵沒有物理意義，不能代表現代先進製程。',
                  f"測試集只有 {r['split']['test']['fail']} 筆失敗樣本，任何指標都很不穩定，信賴區間很寬。",
-                 '這是歷史資料依時間回放，不是即時產線監控。',
+                 '隨機森林與 XGBoost 換處理器或隨機種子，結果會不同（邏輯斯迴歸與三個異常偵測模型不變）；差異範圍列在錯誤分析頁。',
+            '這是歷史資料依時間回放，不是即時產線監控。',
                  '錯誤歸類是固定規則的結果，不是製程工程師的根因判斷；標籤是否標錯無法評估。'],
-    params={'seed': P.SEED, 'split': '60/20/20 依時間', 'bootstrap': 1000})
+    params={'seed': P.SEED, 'split': '60/20/20 依時間', 'bootstrap': 1000, 'platform': platform.platform(terse=True) + ' ' + platform.machine()})
 out = {'provenance': prov, 'generated': today, 'git': prov['code_version'][4:], 'data_hash': data_hash, 'manifest': man, 'quality': q, 'results': r, 'ledger': ledger, 'report': report}
 A.write(os.path.join(OUT, 'p1.json'), out)
 print(report); print('seconds', r['seconds'], 'shap', r.get('shap', {}).get('model'), r.get('shap_error'))

@@ -61,6 +61,10 @@ export default function Errors({ d }: { d: P1 }) {
           <div className="num text-[12px] text-t2">95% 範圍 <Num art={A} path="results.errors_meta.fn_ci95.0" v={m.fn_ci95[0]} />–<Num art={A} path="results.errors_meta.fn_ci95.1" v={m.fn_ci95[1]} /></div>
           <div className="mt-2 border-t border-line pt-2 text-[12px] text-t2">基準：{rnd.label} → <Num art={A} path="results.errors_meta.baselines.random_same_rate.fn" v={rnd.fn} />；{alln.label} → <Num art={A} path="results.errors_meta.baselines.all_normal.fn" v={alln.fn} /></div>
         </Card>
+        <Card className="border-warn/50">
+          <p className="text-[13px] leading-relaxed"><b className="text-warn">這個模型很不穩定。</b>只換隨機種子重訓 {m.seed_range.n} 次，誤報在 <Num art={A} path="results.errors_meta.seed_range.fp.0" v={m.seed_range.fp[0]} />–<Num art={A} path="results.errors_meta.seed_range.fp.1" v={m.seed_range.fp[1]} /> 筆之間跳，漏判在 <Num art={A} path="results.errors_meta.seed_range.fn.0" v={m.seed_range.fn[0]} />–<Num art={A} path="results.errors_meta.seed_range.fn.1" v={m.seed_range.fn[1]} /> 筆之間跳。</p>
+          <p className="mt-2 text-[12px] text-t2">所以上面的件數只代表這一次訓練，不能當成固定成績。</p>
+        </Card>
         <Card className={sameAsRandom ? 'border-warn/50' : ''}>
           <p className="text-[13px] leading-relaxed">{sameAsRandom
             ? <>這個模型判錯的件數，和<b className="text-warn">隨機挑出同樣筆數差不多</b>：它挑出的 {m.flagged} 筆裡，真正失敗的只有 {m.tp} 筆。</>
@@ -69,7 +73,7 @@ export default function Errors({ d }: { d: P1 }) {
         </Card>
       </>}
       e={<>
-        <Chart title={`判錯原因：${m.order.map(c => `${CAT[c].t} ${m.by_category[c].FP + m.by_category[c].FN}`).join('、')}`} sub="每筆判錯樣本依固定規則歸類（規則見下方）；點長條篩選下方清單" height={170} option={{
+        <Chart title={`判錯原因：${m.order.map(c => `${CAT[c].t} ${m.by_category[c].FP + m.by_category[c].FN}`).join('、')}`} sub="每筆判錯樣本依固定規則歸類（規則見下方）" height={170} option={{
           grid: { left: 80, right: 24, top: 34, bottom: 24 }, tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } }, legend: { top: 0, textStyle: { color: '#A9B7C7' } },
           xAxis: { type: 'value', ...axis('筆數') }, yAxis: { type: 'category', inverse: true, data: m.order.map(c => CAT[c].t), ...axis() },
           series: (['FP', 'FN'] as const).map(t => ({ name: TYPE[t], type: 'bar', stack: 'a', barMaxWidth: 18, itemStyle: { color: t === 'FP' ? '#F4B740' : '#F06464' }, data: m.order.map(c => m.by_category[c][t]) })),

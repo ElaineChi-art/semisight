@@ -23,7 +23,7 @@ const bad = [], arts = {}
 const art = async id => arts[id] ??= await (async () => { const m = JSON.parse(await readFile(join(DIST, 'data/manifest.json'), 'utf8')); const f = m.artifacts.find(a => a.provenance.artifact_id === id)?.file; return f && JSON.parse(await readFile(join(DIST, 'data', f), 'utf8')) })()
 const b = await chromium.launch()
 const settle = async pg => { await pg.waitForFunction(() => document.querySelector('main') && !document.querySelector('main [role=status]') && !/^載入中/.test(document.querySelector('main').innerText), null, { timeout: 25000 }); await pg.waitForTimeout(700) }
-async function check(route, name, viewport) {
+async function check(route, name, viewport, again = true) {
   const cx = await b.newContext({ viewport, reducedMotion: 'reduce' }), pg = await cx.newPage(), at = `${name} ${route}`
   pg.on('pageerror', e => bad.push(`${at}｜程式錯誤：${e.message}`))
   try {
@@ -39,7 +39,12 @@ async function check(route, name, viewport) {
     const v = await pg.evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] }).then(x => x.violations.filter(y => ['serious', 'critical'].includes(y.impact)).map(y => `${y.id}（${y.nodes.length}）${y.nodes.slice(0, 2).map(n => n.target.join(' ') + ' ' + (n.any[0]?.message ?? '').slice(0, 130)).join(' ‖ ')}`)))
     v.forEach(x => bad.push(`${at}｜無障礙 ${x}`))
     if (SHOTS) await pg.screenshot({ path: join(SHOTS, `${name}${route.replace(/[^\w]/g, '_')}.png`), fullPage: true })
-  } catch (e) { bad.push(`${at}｜無法完成：${e.message.split('\n')[0]}`) }
+  } catch (e) {
+    await cx.close()
+    // 只有「逾時沒跑完」才重試一次（雲端機器偶爾太忙）；檢查不合格不重試
+    if (again && /Timeout/.test(e.message)) { console.log(`… ${at} 逾時，重試一次`); return check(route, name, viewport, false) }
+    bad.push(`${at}｜無法完成：${e.message.split('\n')[0]}`); return
+  }
   await cx.close()
 }
 /** 互動：操作後答案文字必須改變 */
@@ -63,7 +68,7 @@ const jobs = [...ROUTES.flatMap(r => [() => check(r, 'desktop', { width: 1440, h
   () => acts('/evidence', p => p.locator('tbody tr').first().click(), 'body'),
   ...['/', '/feed', '/p1', '/p3', '/p4', '/evidence', '/research', '/reports', '/methods'].map(r => () => broken(r))]
 const total = jobs.length
-await Promise.all(Array.from({ length: 8 }, async () => { while (jobs.length) await jobs.shift()() }))
+await Promise.all(Array.from({ length: process.env.CI ? 4 : 8 }, async () => { while (jobs.length) await jobs.shift()() }))
 await b.close(); srv.close()
 bad.sort().forEach(x => console.log('✗ ' + x)); console.log(bad.length ? `全站驗收：失敗 ${bad.length} 項` : `全站驗收：通過（${ROUTES.length} 頁 × 電腦與手機，共 ${total} 項工作）`)
 process.exit(bad.length ? 1 : 0)
