@@ -9,6 +9,7 @@ import { Overview, Feed, Search, Module } from './pages/Intel'
 import { Ledger, Review, History } from './pages/Evidence'
 import { ReportCenter, Exports } from './pages/Reports'
 import { Sources, Models, Roles, Audit, Health } from './pages/Admin'
+import { Methods, DataLicenses, Limits } from './pages/Transparency'
 
 export default function App() {
   return (
@@ -34,6 +35,9 @@ export default function App() {
             <Route path="admin/roles" element={<Roles />} />
             <Route path="admin/audit" element={<Audit />} />
             <Route path="admin/health" element={<Health />} />
+            <Route path="methods" element={<Methods />} />
+            <Route path="data" element={<DataLicenses />} />
+            <Route path="limits" element={<Limits />} />
             <Route path="*" element={<Empty title="找不到這一頁" why="請從左側選單選擇。" />} />
           </Route>
         </Routes>

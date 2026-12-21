@@ -1,6 +1,6 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { LayoutDashboard, Factory, FileText, Network, Scale, ShieldCheck, FileBarChart, Settings, Search, Bell, Sparkles, HelpCircle, ChevronDown, Menu } from 'lucide-react'
+import { LayoutDashboard, Factory, FileText, Network, Scale, ShieldCheck, FileBarChart, Settings, Search, Bell, Sparkles, HelpCircle, Menu } from 'lucide-react'
 import { useStore, type Role } from './store'
 import { useFindings } from './data'
 import { Logo } from './ui/art'
@@ -15,9 +15,9 @@ export const NAV: Item[] = [
   { to: '/p4', en: 'Risk Intelligence', zh: 'P4 風險情報', icon: Scale, tag: 'P4' },
   { to: '/evidence', en: 'Evidence Ledger', zh: '證據帳本', icon: ShieldCheck, sub: [{ to: '/evidence', label: '證據總帳' }, { to: '/review', label: '待審查' }, { to: '/history', label: '審查歷史' }] },
   { to: '/reports', en: 'Report Center', zh: '報告中心', icon: FileBarChart, sub: [{ to: '/reports', label: '報告中心' }, { to: '/exports', label: '匯出紀錄' }] },
-  { to: '/admin', en: 'Administration', zh: '系統管理', icon: Settings, sub: [{ to: '/admin/sources', label: '資料來源' }, { to: '/admin/models', label: '模型設定' }, { to: '/admin/roles', label: '角色與權限' }, { to: '/admin/audit', label: '稽核紀錄' }, { to: '/admin/health', label: '系統狀態' }] },
+  { to: '/admin', en: 'Administration', zh: '系統管理', icon: Settings, sub: [{ to: '/admin/sources', label: '資料來源' }, { to: '/admin/models', label: '模型設定' }, { to: '/admin/roles', label: '角色與權限' }, { to: '/admin/audit', label: '稽核紀錄' }, { to: '/admin/health', label: '系統狀態' }, { to: '/methods', label: '方法' }, { to: '/data', label: '資料與授權' }, { to: '/limits', label: '限制' }] },
 ]
-const GROUP_PATHS: Record<string, string[]> = { '/': ['/', '/feed', '/search'], '/evidence': ['/evidence', '/review', '/history'], '/reports': ['/reports', '/exports'], '/admin': ['/admin'] }
+const GROUP_PATHS: Record<string, string[]> = { '/': ['/', '/feed', '/search'], '/evidence': ['/evidence', '/review', '/history'], '/reports': ['/reports', '/exports'], '/admin': ['/admin', '/methods', '/data', '/limits'] }
 const active = (it: Item, p: string) => (GROUP_PATHS[it.to] ? GROUP_PATHS[it.to].some(x => x === '/' ? p === '/' : p.startsWith(x)) : p.startsWith(it.to))
 
 function Brand() {
@@ -79,13 +79,6 @@ export function Layout() {
   )
 }
 
-function Clock() {
-  const [t, setT] = useState(new Date())
-  useEffect(() => { const i = setInterval(() => setT(new Date()), 30000); return () => clearInterval(i) }, [])
-  const p = (n: number) => String(n).padStart(2, '0')
-  return <span className="num">{t.getFullYear()}-{p(t.getMonth() + 1)}-{p(t.getDate())} {p(t.getHours())}:{p(t.getMinutes())}</span>
-}
-
 function Topbar({ onMenu }: { onMenu: () => void }) {
   const { role, setRole } = useStore()
   const pend = useFindings().filter(f => f.review_status === 'pending').length
@@ -105,8 +98,8 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
         <kbd className="num pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 text-[11px] text-t2 sm:block">⌘ K</kbd>
       </form>
       <div className="ml-auto flex items-center gap-2 text-[12px]">
-        <span className="hidden items-center gap-1 rounded-[8px] border border-line bg-s1/80 px-3 py-1.5 md:flex">半導體研究工作區 <ChevronDown size={14} className="text-t2" /></span>
-        <span className="hidden items-center gap-2 rounded-[8px] border border-line bg-s1/80 px-3 py-1.5 sm:flex"><span className="h-2 w-2 rounded-full bg-ok shadow-[0_0_8px_#35C99A]" /><span className="text-ok">Live</span><Clock /></span>
+        <span className="hidden items-center gap-1 rounded-[8px] border border-line bg-s1/80 px-3 py-1.5 md:flex">半導體研究工作區</span>
+        <NavLink to="/limits" title="所有資料都是歷史資料依時間回放，不是即時監控" className="hidden items-center gap-2 rounded-[8px] border border-line bg-s1/80 px-3 py-1.5 text-t2 hover:text-t1 sm:flex"><span className="h-2 w-2 rounded-full bg-insuf" />歷史資料回放</NavLink>
         <button onClick={() => nav('/review')} className="relative rounded-[8px] p-2 text-t2 hover:text-t1" aria-label={`待審 ${pend} 項`}><Bell size={18} />{pend > 0 && <span className="num absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-err px-1 text-[10px] text-white">{pend}</span>}</button>
         <button onClick={() => nav('/admin/roles')} className="hidden rounded-[8px] p-2 text-t2 hover:text-t1 sm:block" aria-label="說明"><HelpCircle size={18} /></button>
         <select value={role} onChange={e => setRole(e.target.value as Role)} aria-label="角色" className="rounded-[8px] border border-line bg-s1 px-2 py-1.5 text-t1">

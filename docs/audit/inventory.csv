@@ -1,0 +1,36 @@
+路徑,頁面,資料來源（Artifact）,數字怎麼來,出處徽章,V2 狀態
+#/,情報總覽,p1.json；p3.json；p4_fr.json；world.json,讀檔後前端加總／取值，無寫死,部分,待改成問題—證據—決策版面
+#/feed,最新情報動態,p1.json ledger；p3.json ledger；p4_fr.json,讀檔列出,否,待加來源徽章
+#/search,跨模組搜尋,同上（前端全文比對）,不顯示統計數字,不適用,維持
+#/p1,P1 總覽,p1.json,讀檔,否,待改版
+#/p1/quality,P1 資料品質,p1.json,讀檔,否,待改版
+#/p1/models,P1 模型比較,p1.json,讀檔,否,待改版
+#/p1/anomaly,P1 異常偵測,p1.json,讀檔,否,待改版
+#/p1/errors,P1 錯誤分析,p1.json results.errors_meta + errors,全部由 run_p1.py 計算；每個數字標 data-art/data-path,是,已完成（試點）
+#/p1/drift,P1 漂移監控,p1.json,讀檔,否,待改版
+#/p1/explain,P1 可解釋性,p1.json,讀檔,否,待改版
+#/p1/run,P1 證據與重現,p1.json,讀檔,否,待改版
+#/p2,P2 文件智慧,無（尚未接資料）,不顯示數字（空狀態說明）,不適用,維持空狀態
+#/p3,P3 專利情報,p3.json；p3_index.json；world.json,讀檔,否,待改版
+#/p3/landscape,P3 技術版圖,p3.json；p3_index.json,讀檔,否,待改版
+#/p3/assignees,P3 申請人分析,p3.json；p3_index.json,讀檔,否,待改版
+#/p3/regions,P3 區域布局,p3.json；p3_index.json,讀檔,否,待改版
+#/p3/evolution,P3 技術演進,p3.json；p3_index.json,讀檔,否,待改版
+#/p3/search,P3 專利搜尋,p3.json；p3_index.json,讀檔,否,待改版
+#/p3/evidence,P3 證據與方法,p3.json；p3_index.json,讀檔,否,待改版
+#/p3/claims,P3 請求項矩陣,無（資料源沒有請求項全文）,不顯示數字（空狀態說明）,不適用,維持空狀態
+#/research,AI 專利研究助理,search_vocab.json；cpc_counts.json；abs/；Gemini（經 GAS 代理）,件數由 search_vocab.voc.n 帶入（原本寫死 4.7 萬已移除）；AI 答案標示為模型產出,否,待加來源徽章
+#/p4,P4 風險情報,p4_fr.json,讀檔,否,待改版
+#/evidence,證據總帳,p1.json／p3.json ledger + 瀏覽器本機審查,讀檔,否,維持
+#/review,待審查,同上,讀檔,否,維持
+#/history,審查歷史,同上,讀檔,否,維持
+#/reports,報告中心,p1.json + 本機紀錄,讀檔,否,維持
+#/exports,匯出紀錄,瀏覽器本機,本機紀錄,不適用,維持
+#/admin/sources,資料來源,p1.json；p4_fr.json；p3_verify.json,讀檔（P3「等待金鑰」假狀態已改為讀驗證結果）,否,已修正
+#/admin/models,模型設定,p1.json results.models[*].params,參數讀自模型實際設定（原本寫死已移除）,否,已修正
+#/admin/roles,角色與權限,前端設定,非資料,不適用,維持
+#/admin/audit,稽核紀錄,瀏覽器本機,本機紀錄,不適用,維持
+#/admin/health,系統狀態,p1.json；p3_verify.json,讀檔（P3「等待金鑰」已改為讀驗證結果）,否,已修正
+#/methods,方法,manifest.json,全部取自各 Artifact provenance,是,新增
+#/data,資料與授權,manifest.json,全部取自各 Artifact provenance,是,新增
+#/limits,限制,manifest.json,全部取自各 Artifact provenance,是,新增

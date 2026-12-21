@@ -23,6 +23,8 @@ jobs:
         run: python scripts/run_p1.py
       - name: P4 法規動態（Federal Register）
         run: python scripts/fetch_fr.py
+      - name: 彙整出處總表（方法／資料與授權／限制三頁的來源）
+        run: python scripts/build_manifest.py
       - name: 真實性檢查（寫死數字、缺出處的資料都會擋下）
         run: python scripts/check_authenticity.py
       - uses: actions/setup-node@v4

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { PageHead } from '../layout'
-import { useP1, useFR } from '../data'
+import { useP1, useFR, useJSON } from '../data'
+type V3 = { checked_at: string; ok: boolean; report: string[] }
 import { Card, Empty } from '../ui/kit'
 import { useStore, ROLE_CAN, type Role } from '../store'
 import { MODEL_STYLE } from './P1'
@@ -11,13 +12,13 @@ const Tbl = ({ h, rows }: { h: string[]; rows: React.ReactNode[][] }) => (
 const Dot = ({ ok, t }: { ok: boolean | null; t: string }) => <span className={ok ? 'text-ok' : ok === null ? 'text-insuf' : 'text-err'}>{ok ? '●' : '○'} {t}</span>
 
 export function Sources() {
-  const { d } = useP1(); const { d: fr } = useFR()
+  const { d } = useP1(); const { d: fr } = useFR(); const { d: v3 } = useJSON<V3>('p3_verify.json')
   return (
     <>
       <PageHead title="資料來源" en="Data Sources" sub="只用公開、可合法再利用的資料；授權寫在每筆證據上" />
       <Card><Tbl h={['來源', '模組', '授權', '更新方式', '最近同步', '狀態']} rows={[
         [<a className="text-cyan" href="https://archive.ics.uci.edu/dataset/179/secom" target="_blank" rel="noreferrer">UCI SECOM</a>, 'P1', 'CC BY 4.0', '每週自動重跑', <span className="num">{d?.generated ?? '—'}</span>, <Dot ok t="正常" />],
-        [<a className="text-cyan" href="https://data.uspto.gov/apis/getting-started" target="_blank" rel="noreferrer">USPTO Open Data Portal</a>, 'P3', '美國政府公開資料', '每日', '—', <Dot ok={null} t="等待金鑰" />],
+        [<a className="text-cyan" href="https://huggingface.co/datasets/trentmkelly/uspto-patent-data" target="_blank" rel="noreferrer">USPTO 年度大量檔（Hugging Face 鏡像）</a>, 'P3', '美國政府著作，公有領域', '每週自動', <span className="num">{v3?.checked_at.replace('T', ' ') ?? '—'}</span>, <Dot ok={v3 ? v3.ok : null} t={v3 ? (v3.ok ? '正常（已抽樣比對官方頁）' : '驗證未通過') : '讀取中'} />],
         [<a className="text-cyan" href="https://www.ecfr.gov/" target="_blank" rel="noreferrer">eCFR（美國聯邦法規）</a>, 'P4', '公有領域', '每日快照', '—', <Dot ok={null} t="建置中" />],
         [<a className="text-cyan" href="https://www.federalregister.gov/developers/documentation/api/v1" target="_blank" rel="noreferrer">Federal Register API</a>, 'P4', '公有領域', '每日自動', <span className="num">{fr?.generated.replace('T', ' ') ?? '—'}</span>, <Dot ok={!!fr} t={fr ? `正常（${fr.n} 件）` : '讀取中'} />],
         [<a className="text-cyan" href="https://www.naturalearthdata.com/" target="_blank" rel="noreferrer">Natural Earth 世界地圖</a>, '總覽', '公有領域', '固定', '—', <Dot ok t="正常" />],
@@ -65,7 +66,7 @@ export function Audit() {
 }
 
 export function Health() {
-  const { d, err } = useP1()
+  const { d, err } = useP1(); const { d: v3 } = useJSON<V3>('p3_verify.json')
   return (
     <>
       <PageHead title="系統狀態" en="System Health" />
@@ -73,7 +74,7 @@ export function Health() {
         ['P1 結果檔', <Dot ok={!!d} t={d ? '正常' : '讀取中'} />, d ? `產生於 ${d.generated}` : ''],
         ['資料完整性', <Dot ok={!!d} t="已驗證" />, d ? `SHA-256 ${d.data_hash}` : ''],
         ['排程運算', <Dot ok t="GitHub Actions" />, <a className="text-cyan" href="https://github.com/ElaineChi-art/semisight/actions" target="_blank" rel="noreferrer">查看執行紀錄 ↗</a>],
-        ['P3 專利資料', <Dot ok={null} t="等待金鑰" />, 'USPTO ODP API'],
+        ['P3 專利資料', <Dot ok={v3 ? v3.ok : null} t={v3 ? (v3.ok ? '正常' : '驗證未通過') : '讀取中'} />, v3 ? v3.report.join('；') : ''],
         ['瀏覽器儲存', <Dot ok t="可用" />, '審查、角色、報告紀錄存在本機'],
       ]} /></Card>}
     </>

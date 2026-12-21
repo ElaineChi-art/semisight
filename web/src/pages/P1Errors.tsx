@@ -70,7 +70,7 @@ export default function Errors({ d }: { d: P1 }) {
       </>}
       e={<>
         <Chart title={`判錯原因：${m.order.map(c => `${CAT[c].t} ${m.by_category[c].FP + m.by_category[c].FN}`).join('、')}`} sub="每筆判錯樣本依固定規則歸類（規則見下方）；點長條篩選下方清單" height={170} option={{
-          grid: { left: 80, right: 24, top: 8, bottom: 30 }, tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } }, legend: { bottom: 0, textStyle: { color: '#A9B7C7' } },
+          grid: { left: 80, right: 24, top: 34, bottom: 24 }, tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } }, legend: { top: 0, textStyle: { color: '#A9B7C7' } },
           xAxis: { type: 'value', ...axis('筆數') }, yAxis: { type: 'category', inverse: true, data: m.order.map(c => CAT[c].t), ...axis() },
           series: (['FP', 'FN'] as const).map(t => ({ name: TYPE[t], type: 'bar', stack: 'a', barMaxWidth: 18, itemStyle: { color: t === 'FP' ? '#F4B740' : '#F06464' }, data: m.order.map(c => m.by_category[c][t]) })),
         }} />
@@ -86,7 +86,8 @@ export default function Errors({ d }: { d: P1 }) {
               <p className="mt-1 text-t2">{explain(c, m.threshold)}</p></li>))}</ol>
         </Card>
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <Card title={`全部判錯樣本 ${rows.length} 筆`} sub="來自測試集真實資料列，可回溯到原始檔" right={<div className="flex gap-1">{(['all', ...m.order] as const).map(c => <button key={c} onClick={() => { setCat(c); setSel(0) }} className={`rounded px-2 py-0.5 text-[11px] ${cat === c ? 'bg-s3 text-t1' : 'text-t2 hover:text-t1'}`}>{c === 'all' ? '全部' : CAT[c].t}</button>)}</div>}>
+          <Card title={`全部判錯樣本 ${rows.length} 筆`} sub="來自測試集真實資料列，可回溯到原始檔">
+            <div className="-mt-1 mb-2 flex flex-wrap gap-1">{(['all', ...m.order] as const).map(c => <button key={c} onClick={() => { setCat(c); setSel(0) }} className={`whitespace-nowrap rounded px-2 py-0.5 text-[11px] ${cat === c ? 'bg-s3 text-t1' : 'text-t2 hover:text-t1'}`}>{c === 'all' ? '全部' : CAT[c].t}</button>)}</div>
             <div className="max-h-[360px] overflow-y-auto"><table className="w-full text-[12px]"><thead className="sticky top-0 bg-s2 text-t2"><tr><th className="py-1 text-left font-normal">樣本</th><th className="text-left font-normal">原始列</th><th className="text-left font-normal">時間</th><th className="text-left font-normal">類型</th><th className="text-right font-normal">分數</th><th className="text-left font-normal pl-2">原因</th></tr></thead>
               <tbody>{rows.map((c, i) => <tr key={c.sample_id} onClick={() => setSel(i)} className={`cursor-pointer border-t border-line ${c === x ? 'bg-s3' : 'hover:bg-s1'}`}><td className="num py-1">{c.sample_id}</td><td className="num text-t2">{c.row}</td><td className="num text-t2">{c.ts.slice(5, 16)}</td><td className={c.type === 'FP' ? 'text-warn' : 'text-err'}>{c.type === 'FP' ? '誤報' : '漏判'}</td><td className="num text-right">{c.score.toFixed(3)}</td><td className="pl-2" style={{ color: CAT[c.category].c }}>{CAT[c.category].t}</td></tr>)}</tbody></table></div>
             <div className="mt-2 flex flex-wrap gap-2 border-t border-line pt-2 text-[12px]">
