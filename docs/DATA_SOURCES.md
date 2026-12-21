@@ -19,13 +19,14 @@
 ## P1 製造資料分析與異常偵測（UCI SECOM）
 
 - 檔案：`p1.json`（`p1.results.v2`）
-- 產生：2026-12-21T13:56:54｜程式版本 `git:3f161546c7f5`｜`python scripts/fetch_secom.py && python scripts/run_p1.py`
+- 產生：2026-12-21T14:06:49｜程式版本 `git:285b58d7bad7`｜`python scripts/fetch_secom.py && python scripts/run_p1.py`
 - 輸入資料：
   - [secom.data](https://archive.ics.uci.edu/dataset/179/secom)｜授權：CC BY 4.0｜取得 2026-12-21
   - [secom_labels.data](https://archive.ics.uci.edu/dataset/179/secom)｜授權：CC BY 4.0｜取得 2026-12-21
 - 限制：
   - SECOM 是 2008 年的匿名資料，590 個特徵沒有物理意義，不能代表現代先進製程。
   - 測試集只有 17 筆失敗樣本，任何指標都很不穩定，信賴區間很寬。
+  - 隨機森林與 XGBoost 換處理器或隨機種子，結果會不同（邏輯斯迴歸與三個異常偵測模型不變）；差異範圍列在錯誤分析頁。
   - 這是歷史資料依時間回放，不是即時產線監控。
   - 錯誤歸類是固定規則的結果，不是製程工程師的根因判斷；標籤是否標錯無法評估。
 
