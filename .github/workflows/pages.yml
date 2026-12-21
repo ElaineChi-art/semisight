@@ -30,8 +30,11 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
       - name: 出處元件測試
-        run: node --experimental-strip-types --test web/src/ui/prov.test.ts
+        run: node --experimental-strip-types --test web/src/ui/prov.test.ts web/src/ui/stats.test.ts
       - run: npm ci && npm run build
+        working-directory: web
+      - name: 全站驗收（每頁電腦＋手機：程式錯誤、無障礙、出處、數字一致、互動；不合格不發布）
+        run: npx playwright install --with-deps chromium-headless-shell && npm run qa
         working-directory: web
       - uses: actions/upload-pages-artifact@v3
         with: { path: web/dist }

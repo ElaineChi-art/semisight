@@ -9,19 +9,20 @@ const TPL = [
   { k: 'Executive Brief', t: '主管簡報', s: '核心結論、重要變化、風險、待決策事項' },
   { k: 'Manufacturing Analysis', t: '製造分析報告', s: '資料品質、模型比較、漂移、限制' },
   { k: 'AI Document Research', t: 'AI 文件研究', s: '問題、答案、逐句出處（P2 上線後可用）' },
-  { k: 'Patent Landscape', t: '專利版圖', s: '技術群集、申請人、核心請求項（P3 上線後可用）' },
-  { k: 'Technology Risk', t: '科技風險', s: '風險項、法規快照、人工確認紀錄（P4 上線後可用）' },
+  { k: 'Patent Landscape', t: '專利版圖', s: '技術分布、申請人、區域、趨勢' },
+  { k: 'Technology Risk', t: '科技風險', s: '尚無可用結論（P4 目前只有法規時間軸）' },
   { k: 'Evidence Dossier', t: '證據卷宗', s: '每項結論的全部證據與審查軌跡' },
 ]
 const ST: Record<string, string> = { pending: '等待審查', confirmed: '人工已確認', rejected: '已駁回', insufficient: '證據不足', model: 'AI 模型產出' }
 
-function build(tpl: string, fs: Finding[], meta: { asOf: string; git: string; hash: string; who: string }) {
+function build(tpl: string, fs: Finding[], meta: { asOf: string; git: string; hash: string; who: string; limits: string[] }) {
   const L = [`# SemiSight｜${tpl}`, '', `- 資料截止：${meta.asOf}`, `- 程式版本：${meta.git}`, `- 資料雜湊：${meta.hash}`, `- 匯出角色：${meta.who}`, `- 匯出時間：${new Date().toLocaleString('zh-TW', { hour12: false })}`, '', '## 結論', '']
   fs.forEach((f, i) => {
     L.push(`### ${i + 1}. ${f.statement}`, '', `- 狀態：${ST[f.review_status]}（審查人：${f.reviewer ?? '—'}）`, `- 方法：${f.method}`, `- 不確定性：${f.uncertainty_note}`, `- 編號：${f.finding_id}`, '', '證據：', '')
     f.evidence.forEach(e => L.push(`> ${e.quote.replace(/\n/g, '\n> ')}`, `>`, `> — ${e.title}｜${e.source}${e.pub_date ? '｜' + e.pub_date : ''}${e.url ? '｜' + e.url : ''}`, ''))
     if (tpl.includes('Dossier') || tpl.includes('證據')) { L.push('審查軌跡：', ''); f.review_log.forEach(r => L.push(`- ${r.at} ${r.old_status ?? '—'} → ${r.new_status}｜${r.reviewer}｜${r.note}`)); L.push('') }
   })
+  L.push('## 限制', '', ...meta.limits.map(x => `- ${x}`), '')
   L.push('---', '本報告只收錄人工已確認的結論；每段引文都可在原始來源逐字找到。')
   return L.join('\n')
 }
@@ -33,7 +34,7 @@ export function ReportCenter() {
   const can = ROLE_CAN[role].includes('report')
   const ok = fs.filter(f => f.review_status === 'confirmed')
   const chosen = ok.filter(f => pick.includes(f.finding_id))
-  const md = build(TPL.find(t => t.k === tpl)!.t, chosen, { asOf: d.generated.slice(0, 10), git: d.git, hash: d.data_hash, who: role })
+  const md = build(TPL.find(t => t.k === tpl)!.t, chosen, { asOf: d.generated.slice(0, 10), git: d.git, hash: d.data_hash, who: role, limits: d.provenance.limitations })
   const dl = (name: string, body: string, type: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000) }
   const exportMd = () => { const r = addReport({ template: tpl, findings: pick, asOf: d.generated.slice(0, 10) }); dl(`semisight_${r.id}.md`, md, 'text/markdown') }
   const exportPdf = () => {
@@ -46,8 +47,8 @@ export function ReportCenter() {
   }
   return (
     <>
-      <PageHead title="報告中心" en="Report Center" sub="選範本 → 選已確認的結論 → 預覽 → 匯出 Markdown 或 PDF。匯出會記錄在匯出紀錄與稽核紀錄。" />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[340px_1fr]">
+      <PageHead title="要把哪些結論做成報告？" en="Report Center" sub="選範本 → 選已確認的結論 → 預覽 → 匯出 Markdown 或 PDF。匯出會記錄在匯出紀錄與稽核紀錄。" />
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
         <div className="space-y-4">
           <Card title="1. 範本"><div className="space-y-1.5">{TPL.map(t => (
             <label key={t.k} className={`block cursor-pointer rounded-[6px] border p-2 ${tpl === t.k ? 'border-cyan bg-s1' : 'border-line'}`}><input type="radio" className="mr-2" checked={tpl === t.k} onChange={() => setTpl(t.k)} /><span className="text-[13px]">{t.t}</span><div className="ml-5 text-[11px] text-t2">{t.s}</div></label>))}</div></Card>
@@ -62,7 +63,7 @@ export function ReportCenter() {
           <button disabled={!can || !chosen.length} onClick={exportPdf} className="rounded-[6px] bg-cyan px-3 py-1.5 text-[13px] font-semibold text-bg disabled:opacity-40">匯出 PDF</button></div>}>
           {!can && <p className="mb-2 text-[12px] text-warn">Viewer 不能匯出；請切換成 Analyst 以上。</p>}
           {chosen.length === 0 ? <Empty title="尚未選擇結論" why="左邊勾選已確認的結論後，這裡會即時預覽報告內容。" /> :
-            <pre className="max-h-[640px] overflow-auto whitespace-pre-wrap rounded-[6px] bg-bg p-4 text-[12px] leading-relaxed">{md}</pre>}
+            <pre tabIndex={0} className="max-h-[640px] overflow-auto whitespace-pre-wrap rounded-[6px] bg-bg p-4 text-[12px] leading-relaxed">{md}</pre>}
         </Card>
       </div>
     </>
@@ -73,7 +74,7 @@ export function Exports() {
   const reps = useStore(s => s.reports)
   return (
     <>
-      <PageHead title="匯出紀錄" en="Export History" sub="誰、何時、用哪個範本、包含哪些結論（存在這個瀏覽器）" />
+      <PageHead title="匯出過哪些報告？" en="Export History" sub="誰、何時、用哪個範本、包含哪些結論（存在這個瀏覽器）" />
       {reps.length === 0 ? <Empty title="還沒有匯出過報告" why="在報告中心匯出後會出現在這裡。" /> :
         <Card><table className="w-full text-[13px]"><thead className="text-[12px] text-t2"><tr>{['時間', '編號', '範本', '結論數', '資料截止', '角色'].map(h => <th key={h} className="py-2 text-left font-normal">{h}</th>)}</tr></thead>
           <tbody>{reps.map(r => <tr key={r.id} className="border-t border-line num"><td className="py-2 text-t2">{r.at.replace('T', ' ')}</td><td>{r.id}</td><td className="font-sans">{r.template}</td><td>{r.findings.length}</td><td>{r.asOf}</td><td className="font-sans">{r.who}</td></tr>)}</tbody></table></Card>}

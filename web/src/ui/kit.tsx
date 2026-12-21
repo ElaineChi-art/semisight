@@ -1,7 +1,7 @@
 // 共用元件：狀態標籤、卡片、KPI、圖表框、空狀態、Evidence Drawer（規格 2.7）
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
-import ReactECharts from 'echarts-for-react'
+import ReactECharts from './lazychart'
 import { provProblems, provLine, type Prov } from './prov'
 
 export type Status = 'pending' | 'confirmed' | 'rejected' | 'model' | 'insufficient'
@@ -18,31 +18,49 @@ export function Badge({ s }: { s: Status }) {
   return <span className={`inline-flex items-center gap-1 rounded-[6px] border px-2 py-0.5 text-[11px] font-medium ${x.c}`}><span aria-hidden>{x.i}</span>{x.t}</span>
 }
 
+/** 可點的表格列：滑鼠與鍵盤（Enter／空白鍵）都能用 */
+export const rowClick = (fn: () => void) => ({ tabIndex: 0, onClick: fn, onKeyDown: (e: { key: string; preventDefault: () => void }) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn() } } })
+
 export function Card({ title, sub, right, children, className = '' }: { title?: ReactNode; sub?: ReactNode; right?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={`rounded-[6px] border border-line bg-s2 p-4 ${className}`}>
-      {(title || right) && <header className="mb-3 flex items-start justify-between gap-3"><div><h3 className="text-[15px] font-semibold">{title}</h3>{sub && <p className="mt-0.5 text-[12px] text-t2">{sub}</p>}</div>{right}</header>}
+      {(title || right) && <header className="mb-3 flex flex-wrap items-start justify-between gap-x-3 gap-y-2"><div className="min-w-0"><h3 className="text-[15px] font-semibold">{title}</h3>{sub && <p className="mt-0.5 text-[12px] text-t2">{sub}</p>}</div>{right && <div className="min-w-0 max-w-full">{right}</div>}</header>}
       {children}
     </section>
   )
 }
 
-export function KPI({ label, value, unit, note, tone = 't1', onSource }: { label: string; value: ReactNode; unit?: string; note?: ReactNode; tone?: string; onSource?: () => void }) {
+export function KPI({ label, value, unit, note, tone = 't1', onSource, at }: { label: string; value: ReactNode; unit?: string; note?: ReactNode; tone?: string; onSource?: () => void; at?: [string, number] }) {
+  // at＝[資料檔裡的位置, 原始值]：讓驗收程式比對畫面數字和資料檔是否相同
+  const p = useContext(ProvCtx) as Prov | null
   return (
     <div className="rounded-[6px] border border-line bg-s2 p-4">
       <div className="text-[12px] text-t2">{label}</div>
-      <div className={`num mt-1 text-[26px] font-semibold text-${tone}`}>{value}<span className="ml-1 text-[13px] font-normal text-t2">{unit}</span></div>
+      <div className={`num mt-1 text-[26px] font-semibold text-${tone}`}><span {...(at && p ? { 'data-art': p.artifact_id, 'data-path': at[0], 'data-v': at[1] } : {})}>{value}</span><span className="ml-1 text-[13px] font-normal text-t2">{unit}</span></div>
       {note && <div className="mt-1 text-[11px] text-t2">{note}</div>}
       {onSource && <button onClick={onSource} className="mt-2 text-[12px] text-cyan hover:underline">查看證據 →</button>}
     </div>
   )
 }
 
-export function Chart({ title, sub, option, height = 300, foot }: { title: string; sub?: string; option: object; height?: number; foot?: ReactNode }) {
+const ProvCtx = createContext<unknown>(null)
+/** 指定這一區圖表的資料出處；Chart 會自動把出處印在圖下方 */
+export const WithProv = ProvCtx.Provider
+/** 圖表下方的出處行：來源、取得日、資料檔代號、程式版本 */
+export function ChartSource({ prov }: { prov?: unknown }) {
+  const ctx = useContext(ProvCtx), p = prov ?? ctx
+  if (!p || provProblems(p).length) return <div role="alert" className="mt-2 text-[11px] text-err">來源不完整，請勿引用這張圖</div>
+  const x = p as Prov, names = [...new Set(x.inputs.map(i => new URL(i.source_url).hostname.replace(/^www\./, '')))].join('、')
+  return <div data-chart-source className="mt-2 border-t border-line pt-2 text-[11px] text-t2">來源 {names}・取得 <span className="num">{x.inputs[0].retrieved}</span>・<span className="num">{x.artifact_id}・{x.code_version.slice(0, 11)}</span></div>
+}
+export function Chart({ title, sub, option, height = 300, foot, prov, alt, minWidth }: { title: string; sub?: string; option: object; height?: number; foot?: ReactNode; prov?: unknown; alt?: string; minWidth?: number }) {
   return (
     <Card title={title} sub={sub}>
-      <ReactECharts option={{ backgroundColor: 'transparent', textStyle: { color: '#A9B7C7', fontFamily: 'Inter, Noto Sans TC' }, ...option }} style={{ height }} notMerge />
+      <div className={minWidth ? 'overflow-x-auto' : undefined} tabIndex={minWidth ? 0 : undefined} role="img" aria-label={alt ?? `${title}${sub ? '。' + sub : ''}`}><div style={{ minWidth }}>
+        <ReactECharts option={{ backgroundColor: 'transparent', textStyle: { color: '#A9B7C7', fontFamily: 'Inter, Noto Sans TC' }, ...option }} style={{ height }} notMerge />
+      </div></div>
       {foot && <div className="mt-2 border-t border-line pt-2 text-[11px] text-t2">{foot}</div>}
+      <ChartSource prov={prov} />
     </Card>
   )
 }
@@ -116,7 +134,7 @@ export function SourceBadge({ prov }: { prov: unknown }) {
   const bad = provProblems(prov)
   if (bad.length) return <span role="alert" className="inline-flex rounded-[6px] border border-err/60 bg-err/10 px-2 py-0.5 text-[11px] text-err">來源不完整（缺 {bad.join('、')}），不顯示</span>
   const p = prov as Prov
-  return <span title={`產生於 ${p.generated_at.replace('T', ' ')}（${p.runner ?? ''}）`} className="num inline-flex max-w-full items-center gap-1 truncate rounded-[6px] border border-line bg-s1 px-2 py-0.5 text-[11px] text-t2">📄 {provLine(p)}</span>
+  return <span title={`產生於 ${p.generated_at.replace('T', ' ')}（${p.runner ?? ''}）`} className="num inline-block max-w-full truncate align-bottom rounded-[6px] border border-line bg-s1 px-2 py-0.5 text-[11px] text-t2">📄 {provLine(p)}</span>
 }
 
 /** 包住任何顯示數字的區塊：provenance 缺欄位就整塊拒絕顯示 */
@@ -153,8 +171,8 @@ export function MethodLimits({ prov, method, limits }: { prov: unknown; method?:
 /** 問題—證據—決策版型：標題是問句；左＝問題與關鍵數字（含基準），中＝證據，右＝決策 */
 export function QED({ question, prov, q, e, d, method, limits }: { question: string; prov: unknown; q: ReactNode; e: ReactNode; d: ReactNode; method?: ReactNode; limits?: ReactNode[] }) {
   return (
-    <Sourced prov={prov}>
-      <div className="space-y-3">
+    <Sourced prov={prov}><ProvCtx.Provider value={prov}>
+      <div className="space-y-3" data-frame>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-[20px] font-semibold">{question}</h2>
           <SourceBadge prov={prov} />
@@ -166,11 +184,28 @@ export function QED({ question, prov, q, e, d, method, limits }: { question: str
         </div>
         <MethodLimits prov={prov} method={method} limits={limits} />
       </div>
-    </Sourced>
+    </ProvCtx.Provider></Sourced>
   )
 }
 
 /** 畫面上的數字：data-art 讓 CI 比對「畫面值＝Artifact 值」 */
 export function Num({ art, path, v, fmt }: { art: string; path: string; v: number; fmt?: (x: number) => string }) {
   return <span className="num" data-art={art} data-path={path} data-v={v}>{fmt ? fmt(v) : v.toLocaleString()}</span>
+}
+
+/** 一般頁面版型：問句標題 → 答案與決策（先講結論）→ 證據（全寬）→ 方法與限制。provenance 不完整就整頁不顯示 */
+export function Frame({ question, prov, answer, decision, limits, children }: { question: string; prov: unknown; answer: ReactNode; decision: ReactNode; limits?: ReactNode[]; children: ReactNode }) {
+  return (
+    <Sourced prov={prov}><ProvCtx.Provider value={prov}>
+      <div className="space-y-4" data-frame>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-[20px] font-semibold">{question}</h2><SourceBadge prov={prov} /></div>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+          <section aria-label="答案" className="rounded-[6px] border border-cyan/40 bg-cyan/5 p-4"><div className="mb-1 text-[12px] font-semibold text-cyan">答案</div><div className="space-y-1 text-[15px] leading-7">{answer}</div></section>
+          <section aria-label="決策" className="rounded-[6px] border border-warn/40 bg-warn/5 p-4"><div className="mb-1 text-[12px] font-semibold text-warn">所以該怎麼做</div><div className="space-y-1 text-[14px] leading-7">{decision}</div></section>
+        </div>
+        <section aria-label="證據" className="space-y-4"><h3 className="text-[13px] font-semibold text-t2">證據</h3>{children}</section>
+        <MethodLimits prov={prov} limits={limits} />
+      </div>
+    </ProvCtx.Provider></Sourced>
+  )
 }

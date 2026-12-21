@@ -3,10 +3,10 @@
 import { useMemo, useState } from 'react'
 import { Download } from 'lucide-react'
 import type { P1, ErrCase, ErrCat } from '../data'
-import { Card, Chart, QED, Num, axis } from '../ui/kit'
+import { Card, Chart, QED, Num, axis, rowClick } from '../ui/kit'
 
 const CAT: Record<ErrCat, { t: string; c: string }> = {
-  quality: { t: '資料品質', c: '#F4B740' }, drift: { t: '漂移', c: '#F06464' }, boundary: { t: '邊界樣本', c: '#9B8AFB' }, other: { t: '無法歸類', c: '#7C8B9C' },
+  quality: { t: '資料品質', c: '#F4B740' }, drift: { t: '漂移', c: '#F88A8A' }, boundary: { t: '邊界樣本', c: '#9B8AFB' }, other: { t: '無法歸類', c: '#A9B7C7' },
 }
 const TYPE = { FP: '誤報（正常判成失敗）', FN: '漏判（失敗判成正常）' }
 
@@ -88,8 +88,8 @@ export default function Errors({ d }: { d: P1 }) {
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <Card title={`全部判錯樣本 ${rows.length} 筆`} sub="來自測試集真實資料列，可回溯到原始檔">
             <div className="-mt-1 mb-2 flex flex-wrap gap-1">{(['all', ...m.order] as const).map(c => <button key={c} onClick={() => { setCat(c); setSel(0) }} className={`whitespace-nowrap rounded px-2 py-0.5 text-[11px] ${cat === c ? 'bg-s3 text-t1' : 'text-t2 hover:text-t1'}`}>{c === 'all' ? '全部' : CAT[c].t}</button>)}</div>
-            <div className="max-h-[360px] overflow-y-auto"><table className="w-full text-[12px]"><thead className="sticky top-0 bg-s2 text-t2"><tr><th className="py-1 text-left font-normal">樣本</th><th className="text-left font-normal">原始列</th><th className="text-left font-normal">時間</th><th className="text-left font-normal">類型</th><th className="text-right font-normal">分數</th><th className="text-left font-normal pl-2">原因</th></tr></thead>
-              <tbody>{rows.map((c, i) => <tr key={c.sample_id} onClick={() => setSel(i)} className={`cursor-pointer border-t border-line ${c === x ? 'bg-s3' : 'hover:bg-s1'}`}><td className="num py-1">{c.sample_id}</td><td className="num text-t2">{c.row}</td><td className="num text-t2">{c.ts.slice(5, 16)}</td><td className={c.type === 'FP' ? 'text-warn' : 'text-err'}>{c.type === 'FP' ? '誤報' : '漏判'}</td><td className="num text-right">{c.score.toFixed(3)}</td><td className="pl-2" style={{ color: CAT[c.category].c }}>{CAT[c.category].t}</td></tr>)}</tbody></table></div>
+            <div tabIndex={0} className="max-h-[360px] overflow-y-auto"><table className="w-full text-[12px]"><thead className="sticky top-0 bg-s2 text-t2"><tr><th className="py-1 text-left font-normal">樣本</th><th className="text-left font-normal">原始列</th><th className="text-left font-normal">時間</th><th className="text-left font-normal">類型</th><th className="text-right font-normal">分數</th><th className="text-left font-normal pl-2">原因</th></tr></thead>
+              <tbody>{rows.map((c, i) => <tr key={c.sample_id} {...rowClick(() => setSel(i))} className={`cursor-pointer border-t border-line ${c === x ? 'bg-s3' : 'hover:bg-s1'}`}><td className="num py-1">{c.sample_id}</td><td className="num text-t2">{c.row}</td><td className="num text-t2">{c.ts.slice(5, 16)}</td><td className={c.type === 'FP' ? 'text-warn' : 'text-err'}>{c.type === 'FP' ? '誤報' : '漏判'}</td><td className="num text-right">{c.score.toFixed(3)}</td><td className="pl-2" style={{ color: CAT[c.category].c }}>{CAT[c.category].t}</td></tr>)}</tbody></table></div>
             <div className="mt-2 flex flex-wrap gap-2 border-t border-line pt-2 text-[12px]">
               <button onClick={() => csv(rows)} className="inline-flex items-center gap-1 rounded-[6px] border border-line px-2 py-1 hover:bg-s1"><Download size={13} />下載 CSV（{rows.length} 筆）</button>
               <code className="num rounded bg-s1 px-2 py-1 text-t2">{d.provenance.producer}</code>

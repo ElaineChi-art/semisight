@@ -41,7 +41,7 @@ def scan_literals(src: str, allow: list[dict]) -> list[str]:
     bad = []
     for p in sorted(glob.glob(os.path.join(src, '**', '*.tsx'), recursive=True) + glob.glob(os.path.join(src, '**', '*.ts'), recursive=True)):
         rel = os.path.relpath(p, src)
-        if rel in SKIP_FILES: continue
+        if rel in SKIP_FILES or rel.endswith('.test.ts'): continue   # 測試檔不會打包上線
         for i, line in enumerate(open(p, encoding='utf-8'), 1):
             if SKIP_LINE.match(line): continue
             s = line

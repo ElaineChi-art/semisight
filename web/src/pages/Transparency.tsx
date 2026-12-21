@@ -56,7 +56,7 @@ export function DataLicenses() {
   return (
     <Shell title="資料與授權" en="Data & Licenses" sub="本站用到的每一份原始資料：從哪裡來、哪天取得、可以怎麼用。只用公開、可合法再利用的資料。" err={err} ready={!!d}>
       <Card title="原始資料一覽" sub="同一來源只列一次">
-        <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-[13px]">
+        <div tabIndex={0} className="overflow-x-auto"><table className="w-full min-w-[720px] text-[13px]">
           <thead className="text-[12px] text-t2"><tr>{['來源', '授權', '取得日期', '用在'].map(h => <th key={h} className="py-2 text-left font-normal">{h}</th>)}</tr></thead>
           <tbody>{uniq(list.flatMap(it => it.provenance.inputs.map(i => ({ ...i, used: mod(it.provenance.artifact_id) }))).filter(i => !i.source_url.includes('github.com/ElaineChi-art/semisight')), i => i.name).map(i => (
             <tr key={i.name} className="border-t border-line">
@@ -68,7 +68,7 @@ export function DataLicenses() {
         </table></div>
       </Card>
       <Card className="mt-4" title="本站產出的資料檔" sub="每個檔都附指紋（SHA-256），下載後可自行比對沒被改過">
-        <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-[13px]">
+        <div tabIndex={0} className="overflow-x-auto"><table className="w-full min-w-[720px] text-[13px]">
           <thead className="text-[12px] text-t2"><tr>{['檔案', '內容', '大小', '指紋（前 16 碼）'].map(h => <th key={h} className="py-2 text-left font-normal">{h}</th>)}</tr></thead>
           <tbody>{list.map(it => (
             <tr key={it.file} className="border-t border-line">

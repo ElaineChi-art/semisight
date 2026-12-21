@@ -15,12 +15,13 @@ export type P1 = {
     split: Record<'train' | 'val' | 'test', { n: number; fail: number; from: string; to: string }>
     models: Record<string, Model>; baseline: { random_pr_auc: number; majority_mcc: number }; best: string
     cost: Record<string, { points: [number, number][]; best_threshold: number; best_cost: number; fp: number; fn: number }>
-    shap: { model: string; top: { f: string; mean_abs: number }[] }
+    shap: { model: string; n_features: number; mean_all: number; top: { f: string; mean_abs: number; ci95: [number, number]; top5_rate: number }[] }
     errors: ErrCase[]
     errors_meta: ErrMeta
     timeline: { ts: string; score: number; y: 0 | 1; split: string }[]
     drift: { f: string; psi: number; ks: number; ks_p: number }[]
     drift_summary: { psi_gt_0_25: number; psi_0_1_to_0_25: number }
+    drift_null: { n_perm: number; mean: number; max: number }
     seconds: number
   }
   ledger: { findings: Finding[] }
@@ -71,7 +72,7 @@ export const pct = (x: number, d = 1) => (x * 100).toFixed(d) + '%'
 export const f3 = (x: number) => x.toFixed(3)
 
 export type FRDoc = { title: string; publication_date: string; type: string; html_url: string; document_number: string; effective_on: string | null; abstract: string; action: string | null; semiconductor: boolean }
-export type FR = { generated: string; source: string; agency: string; since: string; months: string[]; monthly_all: number[]; monthly_rule: number[]; monthly_semi: number[]; by_type: Record<string, number>; n: number; n_semi: number; docs: FRDoc[] }
+export type FR = { provenance: import('./ui/prov').Prov; generated: string; source: string; agency: string; since: string; months: string[]; monthly_all: number[]; monthly_rule: number[]; monthly_semi: number[]; by_type: Record<string, number>; n: number; n_semi: number; docs: FRDoc[] }
 const jcache: Record<string, unknown> = {}
 export function useJSON<T>(name: string) {
   const [d, setD] = useState<T | null>((jcache[name] as T) ?? null)
@@ -95,6 +96,7 @@ export function ago(iso: string) {
 export type Owner = { name: string; role: string; cc: string | null; n_all: number; n_adv: number; by_year: number[]; by_node: Record<string, number>; granted: number; abandoned: number; pending: number; early: number; late: number }
 export type PRow = { app: string; no: string | null; title: string; owner: string; cc: string | null; filed: string; granted: string | null; status: string; cpc: string[]; pub: string | null }
 export type P3 = {
+  provenance: import('./ui/prov').Prov
   generated: string; source: { name: string; mirror: string; license: string; rows: number; extracted_at: string; sources: { year: number; declared_count: number }[]; cpc_regex: string }
   summary: { n: number; n_adv: number; granted: number; pending: number; abandoned: number; years: number[]; full_years: number[]; by_year: number[]; adv_by_year: number[] }
   nodes: { k: string; label: string; cpc: string[]; n: number; by_year: number[]; granted: number }[]; adv_nodes: string[]
@@ -106,3 +108,6 @@ export type P3Index = { owners: string[]; nodes: string[]; rows: [string, string
 export const useP3 = () => useJSON<P3>('p3.json')
 export const patentUrl = (app: string) => `https://patentcenter.uspto.gov/applications/${app}`
 export const pubUrl = (pub: string) => `https://patents.google.com/patent/${pub}`
+
+export type P3Verify = { provenance: import('./ui/prov').Prov; checked_at: string; ok: boolean; report: string[]; sample: [string, string][] }
+export const useP3Verify = () => useJSON<P3Verify>('p3_verify.json')

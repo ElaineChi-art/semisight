@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
 import { Route, Routes } from 'react-router-dom'
-import ReactECharts from 'echarts-for-react'
-import * as echarts from 'echarts'
+import { WorldMap } from '../ui/lazychart'
 import { PageHead, Tabs } from '../layout'
-import { useP3, useJSON, useFindings, patentUrl, pubUrl, type P3 as D, type P3Index, type PRow } from '../data'
-import { Badge, Card, Chart, Empty, KPI, axis, useEvidence } from '../ui/kit'
+import { useP3, useP3Verify, useJSON, useFindings, patentUrl, pubUrl, type P3 as D, type P3Index, type PRow } from '../data'
+import { Badge, Card, Chart, ChartSource, Empty, Frame, KPI, axis, useEvidence, rowClick } from '../ui/kit'
+import { wilson } from '../ui/stats'
 import { Loading } from './P1'
 
 const TABS = [
@@ -35,17 +35,28 @@ export default function P3() {
     </>
   )
 }
+const pc = (x: number) => (x * 100).toFixed(1) + '%'
+/** 全市場基準：完整公開年份切兩半，先進封裝核心件數的變化 */
+function market(d: D) {
+  const i = d.summary.full_years.map(y => d.summary.years.indexOf(y)), h = Math.floor(i.length / 2)
+  const sum = (xs: number[]) => xs.reduce((s, k) => s + d.summary.adv_by_year[k], 0)
+  const early = sum(i.slice(0, h)), late = sum(i.slice(-h))
+  return { early, late, chg: late / early - 1 }
+}
+const signed = (x: number) => (x >= 0 ? '+' : '−') + pc(Math.abs(x))
 const Lag = ({ d }: { d: D }) => <p className="mt-2 text-[11px] text-t2">注意：美國申請案通常 18 個月後才公開，{d.summary.years.filter(y => !d.summary.full_years.includes(y)).join('、')} 年的件數還不完整（圖上以淡色表示）。</p>
 
 function Overview({ d }: { d: D }) {
-  const s = d.summary, fs = useFindings().filter(f => f.module === 'P3'); const open = useEvidence()
-  const t = d.owners[0]
+  const s = d.summary, fs = useFindings().filter(f => f.module === 'P3'); const open = useEvidence(); const { d: vf } = useP3Verify()
+  const t = d.owners[0], ok = vf?.sample.filter(x => x[1] === '一致').length ?? 0, ci = vf ? wilson(ok, vf.sample.length) : null
   return (
-    <div className="space-y-4">
+    <Frame question="先進封裝專利，現在是誰在主導？" prov={d.provenance}
+      answer={<><p><b>{t.name}</b> 第一，{t.n_adv.toLocaleString()} 件，占 {pc(t.n_adv / s.n_adv)}；第二是 {d.owners[1].name}，占 {pc(d.owners[1].n_adv / s.n_adv)}。</p><p className="text-[13px] text-t2">總共 {s.n_adv.toLocaleString()} 件核心專利。{vf && ci && <>抽查 {vf.sample.length} 件對官方公開頁，{ok} 件一致（推估正確率 {pc(ci[0])}–{pc(ci[1])}）。</>}</p></>}
+      decision={<><p><b>追蹤技術動向，先看前兩名。</b></p><p className="text-[13px] text-t2">件數多不等於專利強。要評估價值，還得看請求項與引用。</p></>}>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KPI label="封裝相關申請案" value={s.n.toLocaleString()} unit="件" note="CPC 屬封裝範圍" />
-        <KPI label="先進封裝核心" value={s.n_adv.toLocaleString()} unit="件" tone="cyan" note="堆疊・TSV・接合・多晶片互連・扇出" />
-        <KPI label="已核准" value={s.granted.toLocaleString()} unit="件" tone="ok" note={`審查中 ${s.pending.toLocaleString()}・放棄 ${s.abandoned.toLocaleString()}`} />
+        <KPI at={['summary.n', s.n]} label="封裝相關申請案" value={s.n.toLocaleString()} unit="件" note="CPC 屬封裝範圍" />
+        <KPI at={['summary.n_adv', s.n_adv]} label="先進封裝核心" value={s.n_adv.toLocaleString()} unit="件" tone="cyan" note="堆疊・TSV・接合・多晶片互連・扇出" />
+        <KPI at={['summary.granted', s.granted]} label="已核准" value={s.granted.toLocaleString()} unit="件" tone="ok" note={`審查中 ${s.pending.toLocaleString()}・放棄 ${s.abandoned.toLocaleString()}`} />
         <KPI label="核心技術第一名" value={<span className="text-[20px]">{t?.name}</span>} note={t && `${t.n_adv.toLocaleString()} 件`} />
       </div>
       <Card title="重點結論（都可追溯到證據）">
@@ -64,7 +75,7 @@ function Overview({ d }: { d: D }) {
           series: [{ type: 'bar', barMaxWidth: 16, data: d.owners.slice(0, 10).map(o => ({ value: o.n_adv, itemStyle: { color: ROLEC[o.role] ?? '#5A6B80', borderRadius: [0, 4, 4, 0] } })), label: { show: true, position: 'right', color: '#E8EEF5' } }],
         }} foot={<>顏色＝產業角色：{Object.entries(ROLEC).slice(0, 7).map(([k, c]) => <span key={k} className="mr-2 whitespace-nowrap"><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: c }} />{k}</span>)}</>} />
       </div>
-    </div>
+    </Frame>
   )
 }
 
@@ -73,8 +84,10 @@ function Landscape({ d }: { d: D }) {
   const data = top.flatMap((o, i) => d.nodes.map((n, j) => [j, i, o.by_node[n.k] ?? 0]))
   const max = Math.max(...data.map(x => x[2] as number), 1)
   return (
-    <div className="space-y-4">
-      <Chart title="申請人 × 技術節點矩陣" sub="《專利營運新機制》M08／M11 公司 × 技術矩陣；格內數字＝件數" height={560} option={{
+    <Frame question="哪家公司押在哪項技術？" prov={d.provenance}
+      answer={(() => { const lead = d.nodes.filter(n => d.adv_nodes.includes(n.k)).map(n => ({ n, o: [...d.owners].sort((a, b) => (b.by_node[n.k] ?? 0) - (a.by_node[n.k] ?? 0))[0] })); return <><p>各核心技術的第一名：</p><ul className="text-[13px]">{lead.map(x => <li key={x.n.k}>{x.n.label}：<b>{x.o.name}</b>（{pc((x.o.by_node[x.n.k] ?? 0) / x.n.n)}）</li>)}</ul></> })()}
+      decision={<><p><b>找合作或迴避對象，看同一欄最亮的格子。</b></p><p className="text-[13px] text-t2">括號是該公司占這項技術全部申請的比例。</p></>}>
+      <Chart title="申請人 × 技術節點矩陣" sub="《專利營運新機制》M08／M11 公司 × 技術矩陣；格內數字＝件數" height={560} minWidth={760} option={{
         grid: { left: 170, right: 24, top: 8, bottom: 110 }, tooltip: { formatter: (p: { value: number[] }) => `${top[p.value[1]].name}<br/>${d.nodes[p.value[0]].label}：${p.value[2]} 件` },
         xAxis: { type: 'category', data: d.nodes.map(n => n.label), ...axis(undefined, { axisLabel: { color: '#A9B7C7', rotate: 30, interval: 0 } }) },
         yAxis: { type: 'category', inverse: true, data: top.map(o => o.name), ...axis() },
@@ -86,19 +99,22 @@ function Landscape({ d }: { d: D }) {
         <li>件數只代表申請量，不代表專利品質或價值（書中 M06 品質/價值排名需要引用與審查歷程，尚未接入）。</li>
         <li>子公司與關係企業尚未完整歸併（例如 Samsung Display 與三星電子分開計算）。</li>
       </ul></Card>
-    </div>
+    </Frame>
   )
 }
 
 function Assignees({ d }: { d: D }) {
-  const [sel, setSel] = useState(0); const o = d.owners[sel]
+  const [sel, setSel] = useState(0); const o = d.owners[sel], mk = market(d), chg = o.early ? o.late / o.early - 1 : null
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[1fr_420px]">
+    <Frame question={`${o.name} 正在加碼還是收手？`} prov={d.provenance}
+      answer={<><p>{chg == null ? '前期沒有件數，無法比較。' : <>核心專利從 {o.early.toLocaleString()} 件變成 {o.late.toLocaleString()} 件，<b className={chg > mk.chg ? 'text-ok' : 'text-warn'}>{signed(chg)}</b>。</>}</p><p className="text-[13px] text-t2">同期整個市場是 {signed(mk.chg)}，要跟這個比才有意義。</p></>}
+      decision={<><p>{chg == null ? <b>資料不足，先不下判斷。</b> : chg > mk.chg ? <b>成長比市場快，值得持續追蹤。</b> : <b>成長沒有比市場快，不必優先追。</b>}</p><p className="text-[13px] text-t2">點下方表格換一家公司，答案會跟著換。</p></>}>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_420px]">
       <Card title="申請人總表" sub="點一列看細節">
-        <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-[13px]">
+        <div tabIndex={0} className="overflow-x-auto"><table className="w-full min-w-[720px] text-[13px]">
           <thead className="text-[12px] text-t2"><tr>{['#', '申請人', '角色', '國別', '核心件數', '封裝全部', '已核准', '放棄率', '前期→後期'].map(h => <th key={h} className="py-2 text-left font-normal">{h}</th>)}</tr></thead>
           <tbody className="num">{d.owners.map((x, i) => (
-            <tr key={x.name} onClick={() => setSel(i)} className={`cursor-pointer border-t border-line ${i === sel ? 'bg-s3' : 'hover:bg-s1'}`}>
+            <tr key={x.name} {...rowClick(() => setSel(i))} className={`cursor-pointer border-t border-line ${i === sel ? 'bg-s3' : 'hover:bg-s1'}`}>
               <td className="py-1.5 text-t2">{i + 1}</td><td className="font-sans">{x.name}</td><td className="font-sans text-t2">{x.role}</td><td>{x.cc ?? '—'}</td>
               <td className="text-cyan">{x.n_adv}</td><td>{x.n_all}</td><td>{x.granted}</td><td className={x.abandoned / x.n_all > .1 ? 'text-warn' : ''}>{(x.abandoned / x.n_all * 100).toFixed(1)}%</td>
               <td className={x.late > x.early * 1.3 ? 'text-ok' : x.late < x.early * .7 ? 'text-err' : ''}>{x.early}→{x.late}</td>
@@ -118,37 +134,43 @@ function Assignees({ d }: { d: D }) {
         }} />
       </div>
     </div>
+    </Frame>
   )
 }
 
 function Regions({ d }: { d: D }) {
   const { d: geo } = useJSON<object>('world.json')
-  if (geo && !echarts.getMap('world')) echarts.registerMap('world', geo as never)
   const known = d.countries.filter(c => c.map)
-  const max = Math.max(...known.map(c => c.n), 1)
+  const max = Math.max(...known.map(c => c.n), 1), top3 = d.countries.slice(0, 3), sm = d.summary.n_adv
   return (
-    <div className="space-y-4">
+    <Frame question="先進封裝專利集中在哪些國家？" prov={d.provenance}
+      answer={<><p>{top3.map(c => `${c.zh} ${pc(c.n / sm)}`).join('、')}，三國合計 <b>{pc(top3.reduce((a, c) => a + c.n, 0) / sm)}</b>。</p><p className="text-[13px] text-t2">以權利人登記地址計算，只看在美國申請的案子。</p></>}
+      decision={<><p><b>可以看誰在美國布局，不能當全球排名。</b></p><p className="text-[13px] text-t2">各國廠商在自己國家申請的案子不在這裡，比例會被低估。</p></>}>
       <Card title="先進封裝專利權人所在地" sub="《專利營運新機制》M16 區域布局；以權利人地址國別計">
-        {geo && <ReactECharts style={{ height: 420 }} notMerge option={{
+        {geo && <WorldMap geo={geo} height={420} option={{
           backgroundColor: 'transparent', tooltip: { formatter: (p: { name: string; value: number }) => `${p.name}：${isNaN(p.value) ? 0 : p.value} 件` },
           visualMap: { min: 0, max, left: 8, bottom: 8, text: ['多', '少'], textStyle: { color: '#A9B7C7' }, inRange: { color: ['#0F2742', '#1B5E8C', '#20C7F7'] }, calculable: false },
           series: [{ type: 'map', map: 'world', roam: true, zoom: 1.2, center: [40, 25], data: known.map(c => ({ name: c.map, value: c.n })), itemStyle: { areaColor: '#0B1C30', borderColor: '#2B6CB0', borderWidth: .5 }, emphasis: { label: { color: '#fff' }, itemStyle: { areaColor: '#F4B740' } } }],
         }} />}
+        <ChartSource />
       </Card>
       <Card title="國別件數">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">{d.countries.slice(0, 18).map(c => (
           <div key={c.cc} className="rounded-[6px] border border-line bg-s1 p-2"><div className="text-[12px] text-t2">{c.zh}</div><div className="num text-[18px]">{c.n.toLocaleString()}</div><div className="num text-[11px] text-t2">{(c.n / d.summary.n_adv * 100).toFixed(1)}%</div></div>))}</div>
       </Card>
-    </div>
+    </Frame>
   )
 }
 
 function Evolution({ d }: { d: D }) {
-  const yrs = d.summary.years
+  const yrs = d.summary.years, mk = market(d), up = d.shifts.filter(s => s.chg > mk.chg)[0], lab = (k: string) => d.nodes.find(n => n.k === k)?.label
   const C = ['#20C7F7', '#9B8AFB', '#E18A52', '#35C99A', '#4F8BD6', '#D46FA8', '#C9D46B', '#27A6A1']
   const roles = Object.entries(d.roles).sort((a, b) => b[1].reduce((x, y) => x + y, 0) - a[1].reduce((x, y) => x + y, 0)).slice(0, 7)
   return (
-    <div className="space-y-4">
+    <Frame question="哪家公司、哪項技術正在升溫？" prov={d.provenance}
+      answer={up ? <><p>變化最大的是 <b>{up.owner}</b> 的「{lab(up.node)}」：{up.early} 件變 {up.late} 件（{signed(up.chg)}）。</p><p className="text-[13px] text-t2">同期整個市場只有 {signed(mk.chg)}。</p></> : <p>目前沒有明顯高於市場的變化。</p>}
+      decision={<><p><b>先去讀這家公司最近的專利，確認是真的加碼。</b></p><p className="text-[13px] text-t2">件數變化也可能來自改名、合併或審查延遲。</p></>}
+      limits={['件數小的公司，百分比容易看起來很大；請同時看實際件數。']}>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
         <Chart title="各技術節點每年申請件數" sub="淡色區＝資料尚未完整公開的年份" height={340} option={{
           grid: { left: 40, right: 12, top: 64, bottom: 28 }, tooltip: { trigger: 'axis' }, legend: { top: 0, textStyle: { color: '#A9B7C7' }, type: 'scroll' },
@@ -168,31 +190,37 @@ function Evolution({ d }: { d: D }) {
             <tbody className="num">{d.shifts.map((s, i) => <tr key={i} className="border-t border-line"><td className="py-1.5 font-sans">{s.owner}</td><td className="font-sans">{d.nodes.find(n => n.k === s.node)?.label}</td><td>{s.early}</td><td>{s.late}</td><td className={s.chg > 0 ? 'text-ok' : 'text-err'}>{s.chg > 0 ? '▲' : '▼'} {Math.abs(s.chg * 100).toFixed(0)}%</td></tr>)}</tbody></table>}
         <p className="mt-2 text-[11px] text-t2">訊號不是結論：申請量變化可能來自子公司改名、委託代理人策略或審查延遲，需要人工判讀。</p>
       </Card>
-    </div>
+    </Frame>
   )
 }
 
 function Search({ d }: { d: D }) {
-  const { d: ix } = useJSON<P3Index>('p3_index.json')
+  const { d: ix, err: ixErr } = useJSON<P3Index>('p3_index.json')
   const [q, setQ] = useState(''); const [node, setNode] = useState(-1); const [st, setSt] = useState(-1); const [sel, setSel] = useState<P3Index['rows'][number] | null>(null)
   const rows = useMemo(() => {
     if (!ix) return []
     const w = q.trim().toLowerCase().split(/\s+/).filter(Boolean)
     return ix.rows.filter(r => (node < 0 || (r[5] >> node) & 1) && (st < 0 || r[6] === st) && w.every(x => (r[2] + ' ' + ix.owners[r[3]] + ' ' + r[0] + ' ' + r[1]).toLowerCase().includes(x)))
   }, [ix, q, node, st])
-  if (!ix) return <Loading />
+  if (!ix) return <Loading err={ixErr} />
   const ex: PRow | undefined = sel ? Object.values(d.examples).flat().find(e => e.app === sel[0]) : undefined
+  const own: Record<number, number> = {}; rows.forEach(r => { own[r[3]] = (own[r[3]] ?? 0) + 1 })
+  const lead = Object.entries(own).sort((a, b) => b[1] - a[1])[0]
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[1fr_380px]">
+    <Frame question="我要找的專利有哪些？" prov={d.provenance}
+      answer={<><p>符合條件的有 <b className="num">{rows.length.toLocaleString()}</b> 件{lead && <>，最多的是 {ix.owners[+lead[0]]}（{lead[1].toLocaleString()} 件）</>}。</p><p className="text-[13px] text-t2">全部共 {ix.rows.length.toLocaleString()} 件，占 {pc(rows.length / ix.rows.length)}。</p></>}
+      decision={<><p><b>點一件，再打開官方案卷讀請求項。</b></p><p className="text-[13px] text-t2">標題只能用來篩選，不能判斷有沒有侵權。</p></>}
+      limits={['只比對英文標題、公司名與號碼，不含專利全文；沒找到不代表不存在。']}>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
       <Card title={`專利搜尋（${rows.length.toLocaleString()} / ${ix.rows.length.toLocaleString()} 件）`} right={<div className="flex flex-wrap gap-2 text-[12px]">
-        <select value={node} onChange={e => setNode(+e.target.value)} className="rounded-[6px] border border-line bg-s1 px-2 py-1"><option value={-1}>全部技術</option>{d.nodes.map((n, i) => <option key={n.k} value={i}>{n.label}</option>)}</select>
-        <select value={st} onChange={e => setSt(+e.target.value)} className="rounded-[6px] border border-line bg-s1 px-2 py-1"><option value={-1}>全部狀態</option><option value={1}>已核准</option><option value={0}>審查中</option><option value={2}>已放棄</option></select></div>}>
-        <input value={q} onChange={e => setQ(e.target.value)} placeholder="英文關鍵字、公司、申請號、專利號，例如：hybrid bonding TSMC" className="mb-3 w-full rounded-[6px] border border-line bg-s1 px-3 py-2 text-[13px] focus:border-cyan focus:outline-none" />
-        <div className="max-h-[560px] overflow-y-auto"><table className="w-full text-[13px]">
-          <thead className="sticky top-0 bg-s2 text-[12px] text-t2"><tr><th className="py-1 text-left font-normal">專利／申請號</th><th className="text-left font-normal">標題</th><th className="text-left font-normal">申請人</th><th className="text-left font-normal">年</th><th className="text-left font-normal">狀態</th></tr></thead>
+        <select aria-label="技術" value={node} onChange={e => setNode(+e.target.value)} className="rounded-[6px] border border-line bg-s1 px-2 py-1"><option value={-1}>全部技術</option>{d.nodes.map((n, i) => <option key={n.k} value={i}>{n.label}</option>)}</select>
+        <select aria-label="狀態" value={st} onChange={e => setSt(+e.target.value)} className="rounded-[6px] border border-line bg-s1 px-2 py-1"><option value={-1}>全部狀態</option><option value={1}>已核准</option><option value={0}>審查中</option><option value={2}>已放棄</option></select></div>}>
+        <input aria-label="搜尋專利" value={q} onChange={e => setQ(e.target.value)} placeholder="英文關鍵字、公司、申請號、專利號，例如：hybrid bonding TSMC" className="mb-3 w-full rounded-[6px] border border-line bg-s1 px-3 py-2 text-[13px] focus:border-cyan focus:outline-none" />
+        <div tabIndex={0} className="max-h-[560px] overflow-y-auto"><table className="w-full text-[13px]">
+          <thead className="sticky top-0 bg-s2 text-[12px] text-t2"><tr><th className="py-1 text-left font-normal">專利／申請號</th><th className="text-left font-normal">標題</th><th className="text-left font-normal">申請人</th><th className="text-left font-normal">年</th><th className="whitespace-nowrap pl-2 text-left font-normal">狀態</th></tr></thead>
           <tbody>{rows.slice(0, 300).map(r => (
-            <tr key={r[0]} onClick={() => setSel(r)} className={`cursor-pointer border-t border-line ${sel?.[0] === r[0] ? 'bg-s3' : 'hover:bg-s1'}`}>
-              <td className="num py-1.5 pr-2">{r[1] || r[0]}</td><td className="pr-2">{r[2]}</td><td className="pr-2 text-t2">{ix.owners[r[3]]}</td><td className="num">{r[4]}</td><td className={ST[r[6]][1]}>{ST[r[6]][0]}</td>
+            <tr key={r[0]} {...rowClick(() => setSel(r))} className={`cursor-pointer border-t border-line ${sel?.[0] === r[0] ? 'bg-s3' : 'hover:bg-s1'}`}>
+              <td className="num py-1.5 pr-2">{r[1] || r[0]}</td><td className="pr-2">{r[2]}</td><td className="pr-2 text-t2">{ix.owners[r[3]]}</td><td className="num">{r[4]}</td><td className={`whitespace-nowrap pl-2 ${ST[r[6]][1]}`}>{ST[r[6]][0]}</td>
             </tr>))}</tbody></table>
           {rows.length > 300 && <p className="py-2 text-center text-[12px] text-t2">只顯示前 300 筆，請加關鍵字縮小範圍。</p>}
           {rows.length === 0 && <p className="py-6 text-center text-[13px] text-t2">沒有符合的專利。標題是英文，請用英文關鍵字。</p>}
@@ -219,39 +247,48 @@ function Search({ d }: { d: D }) {
           </div>)}
       </Card>
     </div>
+    </Frame>
   )
 }
 
 function Claims({ d }: { d: D }) {
   return (
-    <div className="space-y-4">
-      <Empty title="請求項特徵矩陣：尚未接入請求項原文" why="目前的資料來源（USPTO 申請檔案年度資料）只有書目資料，沒有請求項全文。你的規格要求每個技術特徵都必須能回到請求項原文，所以在拿到原文之前，這裡不放 AI 摘要充數。"
+    <Frame question="每件專利實際保護哪些技術特徵？" prov={d.provenance}
+      answer={<p><b className="text-warn">目前答不出來。</b>手上的資料沒有請求項原文，所以不放 AI 猜的內容。</p>}
+      decision={<p><b>先點下方專利，到官方案卷讀請求項。</b></p>}>
+      <Empty title="請求項特徵矩陣：尚未接入請求項原文" why="目前的資料來源（USPTO 申請檔案年度資料）只有書目資料，沒有請求項全文。每個技術特徵都必須能回到請求項原文，所以拿到原文之前這裡保持空白。"
         next={<>接入方式（擇一）：① USPTO API 金鑰（需 ID.me 身分驗證）；② USPTO 每週核准全文大量檔（XML，免金鑰但檔案大）。接上後會依書中 M10／M35 做：請求項拆要素 → 對應技術節點 → 每個要素連回原文位置。</>} />
       <Card title="目前可以先看的：各節點最新核准案（可點官方案卷讀請求項）">
         <div className="grid gap-3 lg:grid-cols-2">{d.nodes.filter(n => d.adv_nodes.includes(n.k)).map(n => (
           <div key={n.k}><div className="mb-1 text-[13px] font-semibold text-cyan">{n.label}</div>
             <ul className="space-y-1 text-[12px]">{(d.examples[n.k] ?? []).slice(0, 4).map(e => <li key={e.app}><a href={patentUrl(e.app)} target="_blank" rel="noreferrer" className="hover:text-cyan"><span className="num text-t2">US {e.no}</span>　{e.title}　<span className="text-t2">— {e.owner}</span></a></li>)}</ul></div>))}</div>
       </Card>
-    </div>
+    </Frame>
   )
 }
 
 function EvidenceTab({ d }: { d: D }) {
+  const { d: vf } = useP3Verify()
+  const bad = vf?.sample.filter(x => x[1] !== '一致') ?? []
   return (
+    <Frame question="這些專利數字可以相信嗎？" prov={d.provenance}
+      answer={vf ? <><p>抽 {vf.sample.length} 件跟官方公開頁比對，<b>{vf.sample.length - bad.length} 件一致</b>。</p><p className="text-[13px] text-t2">推估整體正確率 {wilson(vf.sample.length - bad.length, vf.sample.length).map(pc).join('–')}。{bad.map(x => <span key={x[0]}>不一致的是 US {x[0]}。</span>)}</p></> : <p>驗證結果載入中…</p>}
+      decision={<><p><b>看趨勢可以；引用單一專利前，一定要查官方案卷。</b></p></>}>
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
       <Card title="資料來源">
-        <dl className="grid grid-cols-[96px_1fr] gap-y-1.5 text-[13px]">
+        <dl className="grid grid-cols-[96px_minmax(0,1fr)] gap-y-1.5 text-[13px]">
           <dt className="text-t2">來源</dt><dd>{d.source.name}</dd>
           <dt className="text-t2">鏡像</dt><dd><a className="text-cyan" href={`https://${d.source.mirror}`} target="_blank" rel="noreferrer">{d.source.mirror}</a></dd>
           <dt className="text-t2">授權</dt><dd>{d.source.license}</dd>
           <dt className="text-t2">原始筆數</dt><dd className="num">{d.source.rows?.toLocaleString() ?? '—'}</dd>
           <dt className="text-t2">抽取時間</dt><dd className="num">{d.source.extracted_at ?? '—'}</dd>
-          <dt className="text-t2">篩選條件</dt><dd className="num break-all text-[12px]">{d.source.cpc_regex}</dd>
+          <dt className="text-t2">篩選條件</dt><dd className="num min-w-0 break-all text-[12px]">{d.source.cpc_regex}</dd>
         </dl>
         <h4 className="mb-1 mt-4 text-[12px] text-t2">技術節點 ↔ CPC（本平台整理的候選對應，待專家核對）</h4>
         <table className="w-full text-[12px]"><tbody>{d.nodes.map(n => <tr key={n.k} className="border-t border-line"><td className="py-1 pr-2">{n.label}</td><td className="num text-t2">{n.cpc.join('、')}</td></tr>)}</tbody></table>
       </Card>
-      <Card title="執行報告（原文）"><pre className="num max-h-[520px] overflow-auto rounded-[6px] bg-bg p-3 text-[11px] text-t2">{d.report}</pre></Card>
+      <Card title="執行報告（原文）"><pre tabIndex={0} className="num max-h-[520px] overflow-auto rounded-[6px] bg-bg p-3 text-[11px] text-t2">{d.report}</pre></Card>
     </div>
+    </Frame>
   )
 }

@@ -43,7 +43,7 @@ prov = A.provenance('p1.results.v2', 'P1 製造資料分析與異常偵測（UCI
     inputs=[{'name': f, 'sha256': man[f], 'source_url': UCI, 'retrieved': retrieved, 'license': 'CC BY 4.0', 'version': 'UCI 2008-11-18 版'} for f in ('secom.data', 'secom_labels.data')],
     method='依時間排序切 60/20/20（訓練／驗證／測試），補值、去常數欄、標準化都放在 Pipeline 只用訓練資料擬合；'
            '分類模型用類別權重處理不平衡；閾值只在驗證集決定；測試集 PR-AUC 以 bootstrap 1000 次求 95% 信賴區間；'
-           '錯誤分析用 SHAP 局部解釋，判錯樣本依 ERR_RULES 固定規則歸類；漂移用 PSI（訓練集分位數 10 箱）與 KS 檢定。',
+           '錯誤分析用 SHAP 局部解釋，判錯樣本依 ERR_RULES 固定規則歸類；漂移用 PSI（訓練集分位數 10 箱）與 KS 檢定。漂移對照組：隨機打散時間重算 20 次；特徵重要度範圍：重抽測試樣本 1000 次。',
     limitations=['SECOM 是 2008 年的匿名資料，590 個特徵沒有物理意義，不能代表現代先進製程。',
                  f"測試集只有 {r['split']['test']['fail']} 筆失敗樣本，任何指標都很不穩定，信賴區間很寬。",
                  '這是歷史資料依時間回放，不是即時產線監控。',

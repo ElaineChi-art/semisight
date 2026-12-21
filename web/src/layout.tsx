@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { LayoutDashboard, Factory, FileText, Network, Scale, ShieldCheck, FileBarChart, Settings, Search, Bell, Sparkles, HelpCircle, Menu } from 'lucide-react'
 import { useStore, type Role } from './store'
 import { useFindings } from './data'
@@ -44,8 +44,8 @@ export function Layout() {
     <div className="min-h-screen bg-bg text-t1">
       <Brand />
       <div className="flex">
-        <aside className={`fixed inset-y-0 left-0 z-30 flex w-[220px] shrink-0 flex-col border-r border-line bg-s1/95 backdrop-blur transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}>
-          <nav className="flex-1 overflow-y-auto py-3">
+        <aside className={`fixed inset-y-0 left-0 z-30 flex w-[220px] shrink-0 flex-col border-r border-line bg-s1/95 backdrop-blur transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${open ? 'translate-x-0' : 'invisible -translate-x-full lg:visible'}`}>
+          <nav aria-label="主選單" className="flex-1 overflow-y-auto py-3">
             {NAV.map((it, i) => {
               const on = active(it, loc.pathname); const I = it.icon
               return (
@@ -71,7 +71,7 @@ export function Layout() {
         {open && <div className="fixed inset-0 z-20 bg-black/50 lg:hidden" onClick={() => setOpen(false)} />}
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar onMenu={() => setOpen(true)} />
-          <main className="mx-auto w-full max-w-[1480px] flex-1 p-4 lg:p-5"><Outlet /></main>
+          <main id="main" className="mx-auto w-full max-w-[1480px] flex-1 p-4 lg:p-5"><Suspense fallback={<div role="status" className="grid h-60 place-items-center text-t2">載入中…</div>}><Outlet /></Suspense></main>
           <footer className="border-t border-line px-6 py-3 text-[11px] text-t2">公開展示版：資料與運算全部公開、可重現；審查、角色、報告紀錄只存在你的瀏覽器，不會上傳。</footer>
         </div>
       </div>
@@ -94,7 +94,7 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
       <button className="text-t2 lg:hidden" onClick={onMenu} aria-label="開啟選單"><Menu size={20} /></button>
       <form className="relative max-w-xl flex-1" onSubmit={e => { e.preventDefault(); nav('/search?q=' + encodeURIComponent(q)) }}>
         <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-t2" />
-        <input ref={ref} value={q} onChange={e => setQ(e.target.value)} placeholder="搜尋結論、證據、法規、特徵…" className="w-full rounded-[8px] border border-line bg-s1/80 py-2 pl-9 pr-14 text-[13px] placeholder:text-t2/70 focus:border-cyan focus:outline-none" />
+        <input ref={ref} aria-label="全站搜尋" value={q} onChange={e => setQ(e.target.value)} placeholder="搜尋結論、證據、法規、特徵…" className="w-full rounded-[8px] border border-line bg-s1/80 py-2 pl-9 pr-14 text-[13px] placeholder:text-t2/70 focus:border-cyan focus:outline-none" />
         <kbd className="num pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 text-[11px] text-t2 sm:block">⌘ K</kbd>
       </form>
       <div className="ml-auto flex items-center gap-2 text-[12px]">

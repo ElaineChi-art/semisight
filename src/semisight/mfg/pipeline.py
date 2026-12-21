@@ -199,6 +199,23 @@ def error_analysis(te, Xte, yte, st, thr, sv, kept, F, tr, cases) -> dict:
             'cost': cost_curve(y, st)}
 
 
+def drift_null(train, test, F, n=20, seed=SEED) -> dict:
+    """漂移的對照組：把訓練期與測試期的樣本隨機打散再切成同樣大小，重複 n 次，看「沒有時間差異」時會有幾個特徵 PSI > 0.25。"""
+    pool = pd.concat([train[F], test[F]], ignore_index=True); rng = np.random.default_rng(seed); cnt = []
+    for _ in range(n):
+        i = rng.permutation(len(pool)); a, b = pool.iloc[i[:len(train)]], pool.iloc[i[len(train):]]
+        cnt.append(sum(1 for r in drift(a, b, F) if r['psi'] > .25))
+    return {'n_perm': n, 'mean': round(float(np.mean(cnt)), 1), 'max': int(max(cnt))}
+
+
+def shap_ci(sv, idx, n=1000, seed=SEED) -> dict:
+    """平均 |SHAP| 的 bootstrap 95% 範圍（重抽測試樣本），以及各特徵在重抽中仍排進前 5 名的比例。"""
+    a = np.abs(sv); rng = np.random.default_rng(seed)
+    B = np.stack([a[rng.integers(0, len(a), len(a))].mean(0) for _ in range(n)])
+    rank = np.argsort(np.argsort(-B, axis=1), axis=1)
+    return {int(i): ([round(float(np.percentile(B[:, i], q)), 5) for q in (2.5, 97.5)], round(float((rank[:, i] < 5).mean()), 3)) for i in idx}
+
+
 def _params(est, keys) -> dict:
     """從真正訓練用的模型物件讀出參數（不是另外手寫一份），畫面上的參數才不會和程式對不上"""
     p = est.get_params()
@@ -241,7 +258,9 @@ def run(raw_dir: str) -> dict:
         sv = ex.shap_values(Z); sv = sv[1] if isinstance(sv, list) else sv
         if sv.ndim == 3: sv = sv[:, :, 1]
         imp = np.abs(sv).mean(0); top = np.argsort(-imp)[:15]
-        res['shap'] = {'model': cm, 'top': [{'f': str(kept[i]), 'mean_abs': round(float(imp[i]), 5)} for i in top]}
+        ci = shap_ci(sv, top)
+        res['shap'] = {'model': cm, 'n_features': int(len(kept)), 'mean_all': round(float(imp.mean()), 5),
+                       'top': [{'f': str(kept[i]), 'mean_abs': round(float(imp[i]), 5), 'ci95': ci[int(i)][0], 'top5_rate': ci[int(i)][1]} for i in top]}
         # 錯誤分析（計劃書 V2 §10.6）：測試集「全部」判錯的樣本，各自歸類
         st = scores[cm]; thr = res['models'][cm]['threshold']; cases = []
         res['errors_meta'] = error_analysis(te, Xte, yte, st, thr, sv, kept, F, tr, cases); res['errors_meta']['model'] = cm
@@ -254,5 +273,6 @@ def run(raw_dir: str) -> dict:
     res['timeline'] = [{'ts': str(t), 'score': round(float(s), 4), 'y': int(y), 'split': 'train' if t <= tr.ts.max() else 'val' if t <= va.ts.max() else 'test'} for t, s, y in zip(dd.ts, allS, dd.y)]
     res['drift'] = drift(tr, te, F)[:60]
     res['drift_summary'] = {'psi_gt_0_25': sum(1 for r in drift(tr, te, F) if r['psi'] > .25), 'psi_0_1_to_0_25': sum(1 for r in drift(tr, te, F) if .1 < r['psi'] <= .25)}
+    res['drift_null'] = drift_null(tr, te, F)
     res['seconds'] = round(time.time() - t0, 1)
     return res
