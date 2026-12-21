@@ -41,7 +41,7 @@ export default function Errors({ d }: { d: P1 }) {
   const sameAsRandom = m.fp >= rnd.fp * .9 && m.fn >= rnd.fn * .9
   const kk = Number(k), C = m.cost[k], N = m.n_test, P = m.positives
   const now = m.fp + kk * m.fn, passAll = kk * P, stopAll = N - P
-  const options = [{ t: '目前閾值', c: now }, { t: `最佳閾值 ${C.best_threshold.toFixed(3)}`, c: C.best_cost }, { t: '全部放行（不靠模型）', c: passAll }, { t: '全部攔下檢查', c: stopAll }]
+  const options = [{ t: '目前閾值', c: now }, { t: `事後最佳閾值 ${C.best_threshold.toFixed(3)}`, c: C.best_cost }, { t: '全部放行（不靠模型）', c: passAll }, { t: '全部攔下檢查', c: stopAll }]
   const best = options.reduce((a, b) => (b.c < a.c ? b : a))
 
   return (
@@ -114,8 +114,10 @@ export default function Errors({ d }: { d: P1 }) {
         </Card>
         <Card className="border-cyan/40">
           <div className="text-[12px] font-semibold text-cyan">建議</div>
-          <p className="mt-1 text-[14px] leading-relaxed">在 k = {k} 時，最省的是「<b>{best.t}</b>」（成本 {best.c.toLocaleString()}）。
-            {best.t.startsWith('全部') ? <> 也就是說，這個模型在 SECOM 測試期<b className="text-warn">沒有帶來可用的決策價值</b>，不建議用它自動攔貨。</> : <> 比目前閾值省 {Math.round((1 - best.c / now) * 100)}%。</>}</p>
+          <p className="mt-1 text-[14px] leading-relaxed">{m.seed_range.cost_wins[k] === m.seed_range.n
+            ? <>在 k = {k} 時，用模型比「全部放行／全部攔下」省，{m.seed_range.n} 次重訓都成立。<b>可以小規模試用。</b></>
+            : <><b className="text-warn">{m.seed_range.cost_wins[k] > m.seed_range.n / 2 ? '可能有幫助，但還不能自動攔貨。' : '不建議用它自動攔貨。'}</b>在 k = {k} 時重訓 {m.seed_range.n} 次，用模型比較省的有 <Num art={A} path={`results.errors_meta.seed_range.cost_wins.${k}`} v={m.seed_range.cost_wins[k]} /> 次。</>}</p>
+          <p className="mt-2 text-[12px] text-t2">這裡的閾值只看驗證期決定。上表的「事後最佳閾值」是看過答案才挑的，會偏樂觀。這次最省的是「{best.t}」。</p>
           <p className="mt-2 text-[12px] text-t2">下一步：先處理漂移（重新訓練或改用滾動視窗），再重做這份分析。</p>
         </Card>
       </>}

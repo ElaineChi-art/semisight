@@ -131,7 +131,7 @@ function Models({ d }: { d: D }) {
   return (
     <Frame question="哪個模型比較好？真的有比亂猜好嗎？" prov={d.provenance}
       answer={(() => { const v = verdict(d); return <><p>{v.sig.length === 0 ? <>最高分是 {NAME[v.top]}，但<b className="text-warn">沒有一個能確定比亂猜好</b>。</> : <>{v.sig.map(x => NAME[x]).join('、')} 能確定比亂猜好。</>}</p><p className="text-[13px] text-t2">判斷方法：95% 範圍的下限要高於隨機基準 {f3(v.b)}。{NAME[v.top]} 的下限是 {f3(r.models[v.top].pr_auc_ci[0])}。</p></> })()}
-      decision={<><p>{c.fn === r.split.test.fail ? <b>以 {k} 倍漏判代價計算，全部放行最省，不必用模型。</b> : <b>以 {k} 倍漏判代價計算，閾值設在 {f3(c.best_threshold)} 成本最低。</b>}</p><p className="text-[13px] text-t2">這是用選定模型 {r.best} 算的；選模型只看驗證集，沒有偷看測試集。</p></>}>
+      decision={<><p>{c.fn === r.split.test.fail ? <b>以 {k} 倍漏判代價計算，全部放行最省，不必用模型。</b> : <b>以 {k} 倍漏判代價計算，閾值設在 {f3(c.best_threshold)} 成本最低。</b>}</p><p className="text-[13px] text-t2">這是用選定模型 {r.best} 算的。閾值是看過測試結果才挑的最好情況，實際使用只會更差或一樣。</p></>}>
       <Card title="模型比較表" sub="指標皆在測試集計算；閾值在驗證集決定。不平衡資料不看 Accuracy。">
         <div tabIndex={0} className="overflow-x-auto"><table className="w-full min-w-[820px] text-[13px]">
           <thead className="text-t2 text-[12px]"><tr>{['模型', '類型', '測試 PR-AUC', '95% CI', '驗證 PR-AUC', 'ROC-AUC', 'MCC', 'F1', 'TP/FP/FN/TN', '精確率≥10% 時的召回', 'Brier'].map(h => <th key={h} className="py-2 text-left font-normal">{h}</th>)}</tr></thead>

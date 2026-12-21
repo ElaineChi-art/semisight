@@ -34,7 +34,7 @@ export type ErrMeta = {
   model: string; threshold: number; n_test: number; positives: number; flagged: number; fp: number; fn: number; tp: number; fp_ci95: [number, number]; fn_ci95: [number, number]
   baselines: Record<'all_normal' | 'random_same_rate', { label: string; fp: number; fn: number }>; missing_cut: number
   rules: Record<ErrCat, string>; order: ErrCat[]; by_category: Record<ErrCat, { FP: number; FN: number }>; label_noise: string; cost: Record<string, CostK>
-  seed_range: { n: number; fp: [number, number]; fn: [number, number]; pr_auc: [number, number] }
+  seed_range: { n: number; cost_wins: Record<string, number>; fp: [number, number]; fn: [number, number]; pr_auc: [number, number] }
 }
 export type Model = {
   kind: 'classifier' | 'anomaly'; pr_auc: number; pr_auc_ci: [number, number]; roc_auc: number; recall_at_p20: number; recall_at_p10: number

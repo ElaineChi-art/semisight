@@ -218,12 +218,17 @@ def shap_ci(sv, idx, n=1000, seed=SEED) -> dict:
 
 def seed_range(name, Xtr, ytr, Xva, yva, Xte, yte, pos_w, n=10) -> dict:
     """同一個模型只換隨機種子重訓 n 次，看錯誤件數與分數會跳多少（樹模型換處理器也會有同類的差異）。"""
-    rows = []
+    rows = []; wins = {}
     for sd in range(n):
-        m = classifiers(pos_w, sd)[name].fit(Xtr, ytr); e = evaluate(yte, m.predict_proba(Xte)[:, 1], best_f1_threshold(yva, m.predict_proba(Xva)[:, 1]))
+        m = classifiers(pos_w, sd)[name].fit(Xtr, ytr); sv, st = m.predict_proba(Xva)[:, 1], m.predict_proba(Xte)[:, 1]
+        e = evaluate(yte, st, best_f1_threshold(yva, sv))
+        # 公平的成本比較：閾值只在驗證集挑，成本在測試集算，再和「全部放行／全部攔下」中較便宜的比
+        for k, c in cost_curve(yva, sv).items():
+            pred = st >= c['best_threshold']; cost = int((pred & (yte == 0)).sum()) + int(k) * int((~pred & (yte == 1)).sum())
+            wins[k] = wins.get(k, 0) + int(cost < min(int(k) * int(yte.sum()), int((yte == 0).sum())))
         rows.append((e['fp'], e['fn'], e['pr_auc']))
     a = np.array(rows, float)
-    return {'n': n, 'fp': [int(a[:, 0].min()), int(a[:, 0].max())], 'fn': [int(a[:, 1].min()), int(a[:, 1].max())], 'pr_auc': [round(float(a[:, 2].min()), 4), round(float(a[:, 2].max()), 4)]}
+    return {'n': n, 'cost_wins': wins, 'fp': [int(a[:, 0].min()), int(a[:, 0].max())], 'fn': [int(a[:, 1].min()), int(a[:, 1].max())], 'pr_auc': [round(float(a[:, 2].min()), 4), round(float(a[:, 2].max()), 4)]}
 
 
 def _params(est, keys) -> dict:
