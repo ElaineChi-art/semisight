@@ -216,7 +216,7 @@ function Search({ d }: { d: D }) {
         <select aria-label="技術" value={node} onChange={e => setNode(+e.target.value)} className="rounded-[6px] border border-line bg-s1 px-2 py-1"><option value={-1}>全部技術</option>{d.nodes.map((n, i) => <option key={n.k} value={i}>{n.label}</option>)}</select>
         <select aria-label="狀態" value={st} onChange={e => setSt(+e.target.value)} className="rounded-[6px] border border-line bg-s1 px-2 py-1"><option value={-1}>全部狀態</option><option value={1}>已核准</option><option value={0}>審查中</option><option value={2}>已放棄</option></select></div>}>
         <input aria-label="搜尋專利" value={q} onChange={e => setQ(e.target.value)} placeholder="英文關鍵字、公司、申請號、專利號，例如：hybrid bonding TSMC" className="mb-3 w-full rounded-[6px] border border-line bg-s1 px-3 py-2 text-[13px] focus:border-cyan focus:outline-none" />
-        <div tabIndex={0} className="max-h-[560px] overflow-y-auto"><table className="w-full text-[13px]">
+        <div tabIndex={0} className="max-h-[560px] overflow-auto"><table className="w-full min-w-[560px] text-[13px]">
           <thead className="sticky top-0 bg-s2 text-[12px] text-t2"><tr><th className="py-1 text-left font-normal">專利／申請號</th><th className="text-left font-normal">標題</th><th className="text-left font-normal">申請人</th><th className="text-left font-normal">年</th><th className="whitespace-nowrap pl-2 text-left font-normal">狀態</th></tr></thead>
           <tbody>{rows.slice(0, 300).map(r => (
             <tr key={r[0]} {...rowClick(() => setSel(r))} className={`cursor-pointer border-t border-line ${sel?.[0] === r[0] ? 'bg-s3' : 'hover:bg-s1'}`}>
@@ -284,7 +284,7 @@ function EvidenceTab({ d }: { d: D }) {
           <dt className="text-t2">抽取時間</dt><dd className="num">{d.source.extracted_at ?? '—'}</dd>
           <dt className="text-t2">篩選條件</dt><dd className="num min-w-0 break-all text-[12px]">{d.source.cpc_regex}</dd>
         </dl>
-        <h4 className="mb-1 mt-4 text-[12px] text-t2">技術節點 ↔ CPC（本平台整理的候選對應，待專家核對）</h4>
+        <h3 className="mb-1 mt-4 text-[12px] text-t2">技術節點 ↔ CPC（本平台整理的候選對應，待專家核對）</h3>
         <table className="w-full text-[12px]"><tbody>{d.nodes.map(n => <tr key={n.k} className="border-t border-line"><td className="py-1 pr-2">{n.label}</td><td className="num text-t2">{n.cpc.join('、')}</td></tr>)}</tbody></table>
       </Card>
       <Card title="執行報告（原文）"><pre tabIndex={0} className="num max-h-[520px] overflow-auto rounded-[6px] bg-bg p-3 text-[11px] text-t2">{d.report}</pre></Card>

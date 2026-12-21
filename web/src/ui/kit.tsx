@@ -24,7 +24,7 @@ export const rowClick = (fn: () => void) => ({ tabIndex: 0, onClick: fn, onKeyDo
 export function Card({ title, sub, right, children, className = '' }: { title?: ReactNode; sub?: ReactNode; right?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={`rounded-[6px] border border-line bg-s2 p-4 ${className}`}>
-      {(title || right) && <header className="mb-3 flex flex-wrap items-start justify-between gap-x-3 gap-y-2"><div className="min-w-0"><h3 className="text-[15px] font-semibold">{title}</h3>{sub && <p className="mt-0.5 text-[12px] text-t2">{sub}</p>}</div>{right && <div className="min-w-0 max-w-full">{right}</div>}</header>}
+      {(title || right) && <header className="mb-3 flex flex-wrap items-start justify-between gap-x-3 gap-y-2"><div className="min-w-0"><h2 className="text-[15px] font-semibold">{title}</h2>{sub && <p className="mt-0.5 text-[12px] text-t2">{sub}</p>}</div>{right && <div className="min-w-0 max-w-full">{right}</div>}</header>}
       {children}
     </section>
   )
@@ -203,7 +203,7 @@ export function Frame({ question, prov, answer, decision, limits, children }: { 
           <section aria-label="答案" className="rounded-[6px] border border-cyan/40 bg-cyan/5 p-4"><div className="mb-1 text-[12px] font-semibold text-cyan">答案</div><div className="space-y-1 text-[15px] leading-7">{answer}</div></section>
           <section aria-label="決策" className="rounded-[6px] border border-warn/40 bg-warn/5 p-4"><div className="mb-1 text-[12px] font-semibold text-warn">所以該怎麼做</div><div className="space-y-1 text-[14px] leading-7">{decision}</div></section>
         </div>
-        <section aria-label="證據" className="space-y-4"><h3 className="text-[13px] font-semibold text-t2">證據</h3>{children}</section>
+        <section aria-label="證據" className="space-y-4"><h2 className="text-[13px] font-semibold text-t2">證據</h2>{children}</section>
         <MethodLimits prov={prov} limits={limits} />
       </div>
     </ProvCtx.Provider></Sourced>

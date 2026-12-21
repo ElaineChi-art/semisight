@@ -288,14 +288,14 @@ function Run({ d }: { d: D }) {
             <dt className="text-t2">耗時</dt><dd className="num">{d.results.seconds} 秒</dd>
             <dt className="text-t2">隨機種子</dt><dd className="num">{String(d.provenance.params?.seed ?? '—')}</dd>
           </dl>
-          <h4 className="mb-1 mt-4 text-[12px] text-t2">原始檔 SHA-256</h4>
+          <h3 className="mb-1 mt-4 text-[12px] text-t2">原始檔 SHA-256</h3>
           <ul className="space-y-1 text-[11px] num">{Object.entries(d.manifest).map(([k, v]) => <li key={k} className="break-all"><span className="text-t1">{k}</span> <span className="text-t2">{String(v)}</span></li>)}</ul>
         </Card>
         <Card title="一鍵重跑" sub="任何人都能用同一份公開資料得到同樣數字">
           <pre tabIndex={0} className="num overflow-x-auto rounded-[6px] bg-bg p-3 text-[12px] text-t1">{`git clone https://github.com/ElaineChi-art/semisight
 cd semisight && python -m venv .venv && .venv/bin/pip install -e .
 .venv/bin/python scripts/run_p1.py`}</pre>
-          <h4 className="mb-1 mt-4 text-[12px] text-t2">執行報告（原文）</h4>
+          <h3 className="mb-1 mt-4 text-[12px] text-t2">執行報告（原文）</h3>
           <pre tabIndex={0} className="num max-h-[220px] overflow-auto rounded-[6px] bg-bg p-3 text-[11px] text-t2">{d.report}</pre>
         </Card>
       </div>

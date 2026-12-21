@@ -22,7 +22,7 @@ export function Overview() {
   if (err) return <Empty title="資料載入失敗" why={err} />
   if (!d) return <Loading />
   const pend = fs.filter(f => f.review_status === 'pending')
-  const age = Math.max(0, Math.round((Date.now() - new Date(d.generated + 'T00:00:00').getTime()) / 864e5))
+  const age = Math.max(0, Math.floor((Date.now() - new Date(d.generated + 'T00:00:00').getTime()) / 864e5))
   const v = verdict(d)
   const rules = fr ? fr.docs.filter(x => x.type === 'Rule').slice(0, 3) : []
   const act = [
