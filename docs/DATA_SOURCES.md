@@ -8,6 +8,11 @@
 - 產生：2026-12-21T13:32:37｜程式版本 `git:b852d880f626`｜`python scripts/run_p3.py`
 - 輸入資料：
   - [USPTO Patent File Wrapper 2021（2021.json）](https://huggingface.co/datasets/trentmkelly/uspto-patent-data)｜授權：美國政府著作，公有領域｜取得 2026-12-21
+  - [USPTO Patent File Wrapper 2022（2022.json）](https://huggingface.co/datasets/trentmkelly/uspto-patent-data)｜授權：美國政府著作，公有領域｜取得 2026-12-21
+  - [USPTO Patent File Wrapper 2023（2023.json）](https://huggingface.co/datasets/trentmkelly/uspto-patent-data)｜授權：美國政府著作，公有領域｜取得 2026-12-21
+  - [USPTO Patent File Wrapper 2024（2024.json）](https://huggingface.co/datasets/trentmkelly/uspto-patent-data)｜授權：美國政府著作，公有領域｜取得 2026-12-21
+  - [USPTO Patent File Wrapper 2025（2025.json）](https://huggingface.co/datasets/trentmkelly/uspto-patent-data)｜授權：美國政府著作，公有領域｜取得 2026-12-21
+  - [USPTO Patent File Wrapper 2026（2026.json）](https://huggingface.co/datasets/trentmkelly/uspto-patent-data)｜授權：美國政府著作，公有領域｜取得 2026-12-21
 - 限制：
   - 只計 2021 年後美國申請案。
 
@@ -17,6 +22,7 @@
 - 產生：2026-12-21T13:39:01｜程式版本 `git:93df6ce61b65`｜`python scripts/fetch_secom.py && python scripts/run_p1.py`
 - 輸入資料：
   - [secom.data](https://archive.ics.uci.edu/dataset/179/secom)｜授權：CC BY 4.0｜取得 2026-12-21
+  - [secom_labels.data](https://archive.ics.uci.edu/dataset/179/secom)｜授權：CC BY 4.0｜取得 2026-12-21
 - 限制：
   - SECOM 是 2008 年的匿名資料，590 個特徵沒有物理意義，不能代表現代先進製程。
   - 測試集只有 17 筆失敗樣本，任何指標都很不穩定，信賴區間很寬。
@@ -29,6 +35,11 @@
 - 產生：2026-12-21T13:32:37｜程式版本 `git:b852d880f626`｜`python scripts/run_p3.py`
 - 輸入資料：
   - [USPTO Patent File Wrapper 2021（2021.json）](https://huggingface.co/datasets/trentmkelly/uspto-patent-data)｜授權：美國政府著作，公有領域｜取得 2026-12-21
+  - [USPTO Patent File Wrapper 2022（2022.json）](https://huggingface.co/datasets/trentmkelly/uspto-patent-data)｜授權：美國政府著作，公有領域｜取得 2026-12-21
+  - [USPTO Patent File Wrapper 2023（2023.json）](https://huggingface.co/datasets/trentmkelly/uspto-patent-data)｜授權：美國政府著作，公有領域｜取得 2026-12-21
+  - [USPTO Patent File Wrapper 2024（2024.json）](https://huggingface.co/datasets/trentmkelly/uspto-patent-data)｜授權：美國政府著作，公有領域｜取得 2026-12-21
+  - [USPTO Patent File Wrapper 2025（2025.json）](https://huggingface.co/datasets/trentmkelly/uspto-patent-data)｜授權：美國政府著作，公有領域｜取得 2026-12-21
+  - [USPTO Patent File Wrapper 2026（2026.json）](https://huggingface.co/datasets/trentmkelly/uspto-patent-data)｜授權：美國政府著作，公有領域｜取得 2026-12-21
 - 限制：
   - 只含 2021 年以後的美國申請案；其他國家的布局不在這份資料內。
   - 近 18 個月的申請可能尚未公開，近年件數偏低是公開延遲，不是申請變少。
@@ -41,6 +52,11 @@
 - 產生：2026-12-21T13:32:37｜程式版本 `git:b852d880f626`｜`python scripts/run_p3.py`
 - 輸入資料：
   - [USPTO Patent File Wrapper 2021（2021.json）](https://huggingface.co/datasets/trentmkelly/uspto-patent-data)｜授權：美國政府著作，公有領域｜取得 2026-12-21
+  - [USPTO Patent File Wrapper 2022（2022.json）](https://huggingface.co/datasets/trentmkelly/uspto-patent-data)｜授權：美國政府著作，公有領域｜取得 2026-12-21
+  - [USPTO Patent File Wrapper 2023（2023.json）](https://huggingface.co/datasets/trentmkelly/uspto-patent-data)｜授權：美國政府著作，公有領域｜取得 2026-12-21
+  - [USPTO Patent File Wrapper 2024（2024.json）](https://huggingface.co/datasets/trentmkelly/uspto-patent-data)｜授權：美國政府著作，公有領域｜取得 2026-12-21
+  - [USPTO Patent File Wrapper 2025（2025.json）](https://huggingface.co/datasets/trentmkelly/uspto-patent-data)｜授權：美國政府著作，公有領域｜取得 2026-12-21
+  - [USPTO Patent File Wrapper 2026（2026.json）](https://huggingface.co/datasets/trentmkelly/uspto-patent-data)｜授權：美國政府著作，公有領域｜取得 2026-12-21
 - 限制：
   - 只含 2021 年以後的美國申請案；其他國家的布局不在這份資料內。
   - 近 18 個月的申請可能尚未公開，近年件數偏低是公開延遲，不是申請變少。
@@ -74,6 +90,11 @@
 - 產生：2026-12-21T13:32:37｜程式版本 `git:b852d880f626`｜`python scripts/run_p3.py`
 - 輸入資料：
   - [USPTO Patent File Wrapper 2021（2021.json）](https://huggingface.co/datasets/trentmkelly/uspto-patent-data)｜授權：美國政府著作，公有領域｜取得 2026-12-21
+  - [USPTO Patent File Wrapper 2022（2022.json）](https://huggingface.co/datasets/trentmkelly/uspto-patent-data)｜授權：美國政府著作，公有領域｜取得 2026-12-21
+  - [USPTO Patent File Wrapper 2023（2023.json）](https://huggingface.co/datasets/trentmkelly/uspto-patent-data)｜授權：美國政府著作，公有領域｜取得 2026-12-21
+  - [USPTO Patent File Wrapper 2024（2024.json）](https://huggingface.co/datasets/trentmkelly/uspto-patent-data)｜授權：美國政府著作，公有領域｜取得 2026-12-21
+  - [USPTO Patent File Wrapper 2025（2025.json）](https://huggingface.co/datasets/trentmkelly/uspto-patent-data)｜授權：美國政府著作，公有領域｜取得 2026-12-21
+  - [USPTO Patent File Wrapper 2026（2026.json）](https://huggingface.co/datasets/trentmkelly/uspto-patent-data)｜授權：美國政府著作，公有領域｜取得 2026-12-21
   - [USPTO 專利摘要 g_patent_abstract.parquet](https://huggingface.co/datasets/kaustav16/patent_abstract_uspto)｜授權：MIT（資料集）；摘要原文為美國政府公開資料｜取得 2026-12-21
 - 限制：
   - 只有已核准專利有摘要可搜（申請中的只能搜標題）。
