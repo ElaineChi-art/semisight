@@ -6,7 +6,8 @@ from semisight.core.ledger import Ledger
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, 'data', 'raw', 'secom'); OUT = os.path.join(ROOT, 'web', 'public', 'data'); os.makedirs(OUT, exist_ok=True)
 man = P.manifest(RAW); df = P.load(RAW); q = P.quality(df); r = P.run(RAW)
-git = subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], cwd=ROOT, capture_output=True, text=True).stdout.strip() or 'uncommitted'
+from semisight.artifacts import git_sha
+git = git_sha()[4:]
 data_hash = man.get('secom.data', '')[:16]; today = datetime.date.today().isoformat()
 # ── 證據帳本：每個結論都要有出處（這裡的「來源文件」是本次執行的報告與資料檔說明） ──
 L = Ledger(os.path.join(ROOT, 'data', 'processed', 'ledger_p1.sqlite') if False else ':memory:')
@@ -35,6 +36,19 @@ F.append(L.add_finding('P1', 'model', f"訓練期與測試期之間，有 {r['dr
      'Population Stability Index（訓練集分位數切 10 箱）＋KS 檢定', today, None, 'PSI 的 0.25 門檻是業界慣例，不是統計檢定；匿名特徵無法判斷改變的製程原因。',
      [ev(c_run, f"drift psi_gt_0_25 {r['drift_summary']['psi_gt_0_25']}")]))
 ledger = L.export()
-out = {'generated': today, 'git': git, 'data_hash': data_hash, 'manifest': man, 'quality': q, 'results': r, 'ledger': ledger, 'report': report}
-json.dump(out, open(os.path.join(OUT, 'p1.json'), 'w'), ensure_ascii=False)
+from semisight import artifacts as A
+retrieved = datetime.date.fromtimestamp(os.path.getmtime(os.path.join(RAW, 'secom.data'))).isoformat()
+UCI = 'https://archive.ics.uci.edu/dataset/179/secom'
+prov = A.provenance('p1.results.v2', 'P1 製造資料分析與異常偵測（UCI SECOM）', producer='python scripts/fetch_secom.py && python scripts/run_p1.py',
+    inputs=[{'name': f, 'sha256': man[f], 'source_url': UCI, 'retrieved': retrieved, 'license': 'CC BY 4.0', 'version': 'UCI 2008-11-18 版'} for f in ('secom.data', 'secom_labels.data')],
+    method='依時間排序切 60/20/20（訓練／驗證／測試），補值、去常數欄、標準化都放在 Pipeline 只用訓練資料擬合；'
+           '分類模型用類別權重處理不平衡；閾值只在驗證集決定；測試集 PR-AUC 以 bootstrap 1000 次求 95% 信賴區間；'
+           '錯誤分析用 SHAP 局部解釋，判錯樣本依 ERR_RULES 固定規則歸類；漂移用 PSI（訓練集分位數 10 箱）與 KS 檢定。',
+    limitations=['SECOM 是 2008 年的匿名資料，590 個特徵沒有物理意義，不能代表現代先進製程。',
+                 f"測試集只有 {r['split']['test']['fail']} 筆失敗樣本，任何指標都很不穩定，信賴區間很寬。",
+                 '這是歷史資料依時間回放，不是即時產線監控。',
+                 '錯誤歸類是固定規則的結果，不是製程工程師的根因判斷；標籤是否標錯無法評估。'],
+    params={'seed': P.SEED, 'split': '60/20/20 依時間', 'bootstrap': 1000})
+out = {'provenance': prov, 'generated': today, 'git': prov['code_version'][4:], 'data_hash': data_hash, 'manifest': man, 'quality': q, 'results': r, 'ledger': ledger, 'report': report}
+A.write(os.path.join(OUT, 'p1.json'), out)
 print(report); print('seconds', r['seconds'], 'shap', r.get('shap', {}).get('model'), r.get('shap_error'))

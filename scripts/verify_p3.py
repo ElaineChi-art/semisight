@@ -41,5 +41,11 @@ for r in sample.itertuples():
     good = norm(title) == norm(r.title) and app == r.app
     hit += good; rows.append([r.patent_no, '一致' if good else f'不一致（公開頁：{title[:60]}／{app}）']); time.sleep(1.5)
 check(tried >= 10 and hit / max(tried, 1) >= .9, f"抽樣比對 {hit}/{tried} 件標題與申請號一致（另 {len(sample) - tried} 件公開頁暫時抓不到）")
-json.dump({'checked_at': time.strftime('%Y-%m-%dT%H:%M'), 'ok': ok, 'n_adv': s['n_adv'], 'report': rep, 'sample': rows}, open(prev, 'w'), ensure_ascii=False, indent=1)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'src'))
+from semisight import artifacts as A
+A.write(prev, {'checked_at': time.strftime('%Y-%m-%dT%H:%M'), 'ok': ok, 'n_adv': s['n_adv'], 'report': rep, 'sample': rows,
+    'provenance': A.provenance('p3.verify.v1', 'P3 發布前自動驗證報告', producer='python scripts/verify_p3.py',
+        inputs=[{'name': 'Google Patents 公開頁（抽樣比對標題與申請號）', 'source_url': 'https://patents.google.com/', 'retrieved': time.strftime('%Y-%m-%d'), 'license': '僅比對，不轉載內容'}],
+        method='檢查分片完整、JSON 可被瀏覽器讀取、各完整年份都有資料、件數與上次差距在 ±30% 內，並隨機抽 20 件與 Google Patents 公開頁比對標題與申請號。',
+        limitations=['抽樣 20 件只能發現系統性錯誤，抓不到個別錯誤。', '公開頁暫時打不開的件數不算失敗也不算通過。'])})
 sys.exit(0 if ok else 1)

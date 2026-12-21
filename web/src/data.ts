@@ -3,6 +3,7 @@ import type { Finding } from './ui/kit'
 import { useStore } from './store'
 
 export type P1 = {
+  provenance: import('./ui/prov').Prov
   generated: string; git: string; data_hash: string
   manifest: Record<string, string>
   quality: {
@@ -15,7 +16,8 @@ export type P1 = {
     models: Record<string, Model>; baseline: { random_pr_auc: number; majority_mcc: number }; best: string
     cost: Record<string, { points: [number, number][]; best_threshold: number; best_cost: number; fp: number; fn: number }>
     shap: { model: string; top: { f: string; mean_abs: number }[] }
-    errors: { sample_id: string; ts: string; type: 'FP' | 'FN'; score: number; top: { f: string; shap: number; value: number }[] }[]
+    errors: ErrCase[]
+    errors_meta: ErrMeta
     timeline: { ts: string; score: number; y: 0 | 1; split: string }[]
     drift: { f: string; psi: number; ks: number; ks_p: number }[]
     drift_summary: { psi_gt_0_25: number; psi_0_1_to_0_25: number }
@@ -23,6 +25,14 @@ export type P1 = {
   }
   ledger: { findings: Finding[] }
   report: string
+}
+export type ErrCat = 'quality' | 'drift' | 'boundary' | 'other'
+export type ErrCase = { sample_id: string; row: number; ts: string; type: 'FP' | 'FN'; score: number; missing_rate: number; category: ErrCat; flags: ErrCat[]; top: { f: string; shap: number; value: number | null; psi: number }[] }
+export type CostK = { points: [number, number][]; best_threshold: number; best_cost: number; fp: number; fn: number }
+export type ErrMeta = {
+  model: string; threshold: number; n_test: number; positives: number; flagged: number; fp: number; fn: number; tp: number; fp_ci95: [number, number]; fn_ci95: [number, number]
+  baselines: Record<'all_normal' | 'random_same_rate', { label: string; fp: number; fn: number }>; missing_cut: number
+  rules: Record<ErrCat, string>; order: ErrCat[]; by_category: Record<ErrCat, { FP: number; FN: number }>; label_noise: string; cost: Record<string, CostK>
 }
 export type Model = {
   kind: 'classifier' | 'anomaly'; pr_auc: number; pr_auc_ci: [number, number]; roc_auc: number; recall_at_p20: number; recall_at_p10: number

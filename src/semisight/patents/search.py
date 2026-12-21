@@ -25,7 +25,7 @@ def load_abstracts(abs_parquet, patent_nos):
     con = duckdb.connect(); con.register('want', __import__('pandas').DataFrame({'pid': list(patent_nos)}))
     return dict(con.execute(f"select a.patent_id, a.patent_abstract from read_parquet('{abs_parquet}') a join want w on a.patent_id = w.pid where a.patent_abstract is not null").fetchall())
 
-def build(df, out_dir, abs_parquet=None):
+def build(df, out_dir, abs_parquet=None, inputs=None):
     nos = [n for n in df.patent_no if isinstance(n, str) and n]
     ab = load_abstracts(abs_parquet, nos)
     post = collections.defaultdict(list); cpc_n = collections.Counter(); buckets = collections.defaultdict(dict)
@@ -44,7 +44,12 @@ def build(df, out_dir, abs_parquet=None):
         for x in ids: enc.append(format(x - prev, 'x')); prev = x
         vocab[w] = ','.join(enc)
     os.makedirs(os.path.join(out_dir, 'abs'), exist_ok=True)
-    json.dump({'n': len(df), 'n_abs': len(ab), 'v': vocab}, open(os.path.join(out_dir, 'search_vocab.json'), 'w'), separators=(',', ':'))
+    from semisight import artifacts as A
+    _in = list(inputs or []) + ([{'name': 'USPTO 專利摘要 g_patent_abstract.parquet', 'source_url': 'https://huggingface.co/datasets/kaustav16/patent_abstract_uspto', 'retrieved': __import__('datetime').date.today().isoformat(), 'license': 'MIT（資料集）；摘要原文為美國政府公開資料'}] if abs_parquet else [])
+    _lim = ['只有已核准專利有摘要可搜（申請中的只能搜標題）。', '關鍵字比對加簡單詞幹，不是語意搜尋；同義詞靠 AI 擴充，可能漏找。']
+    A.write(os.path.join(out_dir, 'search_vocab.json'), {'n': len(df), 'n_abs': len(ab), 'v': vocab, 'provenance': A.provenance('p3.search_vocab.v1', '專利研究助理的搜尋索引（倒排索引）',
+        producer='python scripts/run_p3.py', inputs=_in, method='標題＋摘要轉小寫、去停用詞、簡單詞幹後建倒排索引；CPC 另建精確與前綴兩種詞。abs/00–63.json 是同一批摘要分桶存放。', limitations=_lim)})
     for b in range(64): json.dump({str(k): v for k, v in buckets[b].items()}, open(os.path.join(out_dir, 'abs', f'{b:02d}.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
-    json.dump(dict(cpc_n.most_common()), open(os.path.join(out_dir, 'cpc_counts.json'), 'w'), separators=(',', ':'))
+    A.write(os.path.join(out_dir, 'cpc_counts.json'), {'counts': dict(cpc_n.most_common()), 'provenance': A.provenance('p3.cpc_counts.v1', '各 CPC 分類號在本庫的件數',
+        producer='python scripts/run_p3.py', inputs=_in, method='逐件計數每個 CPC 分類號（精確碼與主組前綴）。', limitations=['只計 2021 年後美國申請案。'])})
     return {'docs': len(df), 'abstracts': len(ab), 'vocab': len(vocab)}

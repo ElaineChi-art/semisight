@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
 import ReactECharts from 'echarts-for-react'
+import { provProblems, provLine, type Prov } from './prov'
 
 export type Status = 'pending' | 'confirmed' | 'rejected' | 'model' | 'insufficient'
 const STATUS: Record<Status, { t: string; c: string; i: string }> = {
@@ -105,4 +106,71 @@ export function EvidenceProvider({ children }: { children: ReactNode }) {
       )}
     </Ctx.Provider>
   )
+}
+
+// ── Artifact 契約元件（計劃書 V2 §2.4、§5.1）──
+export type { Prov }
+
+/** 來源徽章：來源 · 取得日 · 版本。provenance 不完整就顯示紅色警示，不顯示內容 */
+export function SourceBadge({ prov }: { prov: unknown }) {
+  const bad = provProblems(prov)
+  if (bad.length) return <span role="alert" className="inline-flex rounded-[6px] border border-err/60 bg-err/10 px-2 py-0.5 text-[11px] text-err">來源不完整（缺 {bad.join('、')}），不顯示</span>
+  const p = prov as Prov
+  return <span title={`產生於 ${p.generated_at.replace('T', ' ')}（${p.runner ?? ''}）`} className="num inline-flex max-w-full items-center gap-1 truncate rounded-[6px] border border-line bg-s1 px-2 py-0.5 text-[11px] text-t2">📄 {provLine(p)}</span>
+}
+
+/** 包住任何顯示數字的區塊：provenance 缺欄位就整塊拒絕顯示 */
+export function Sourced({ prov, children }: { prov: unknown; children: ReactNode }) {
+  const bad = provProblems(prov)
+  if (bad.length) return <Empty title="這一區不顯示：資料來源不完整" why={`Artifact 缺少 ${bad.join('、')}。依真實性標準 A1，沒有完整來源的數字不上畫面。`} />
+  return <>{children}</>
+}
+
+/** 方法抽屜＋限制（每頁固定在下方） */
+export function MethodLimits({ prov, method, limits }: { prov: unknown; method?: ReactNode; limits?: ReactNode[] }) {
+  const bad = provProblems(prov); if (bad.length) return null
+  const p = prov as Prov
+  return (
+    <div className="space-y-2">
+      <details className="rounded-[6px] border border-line bg-s2 p-3 text-[13px]">
+        <summary className="cursor-pointer font-semibold">如何計算（方法、參數、程式版本）</summary>
+        <div className="mt-2 space-y-2 text-t2">
+          {method && <div className="text-t1">{method}</div>}
+          <p>{p.method}</p>
+          {p.params && <p className="num text-[12px]">參數：{Object.entries(p.params).map(([k, v]) => `${k}=${typeof v === 'object' ? JSON.stringify(v) : v}`).join('；')}</p>}
+          <p className="num text-[12px]">重現：<code className="rounded bg-s1 px-1">{p.producer}</code>　程式版本 {p.code_version}　產生於 {p.generated_at.replace('T', ' ')}（{p.runner}）</p>
+          <ul className="list-disc pl-5 text-[12px]">{p.inputs.map((i, k) => <li key={k}><a className="text-cyan hover:underline" href={i.source_url} target="_blank" rel="noreferrer">{i.name}</a>・取得 {i.retrieved}・{i.license}{i.version && `・${i.version}`}{i.sha256 && <span className="num">・SHA-256 {i.sha256.slice(0, 12)}…</span>}</li>)}</ul>
+        </div>
+      </details>
+      <div className="rounded-[6px] border border-warn/40 bg-warn/5 p-3 text-[13px]">
+        <div className="font-semibold text-warn">限制</div>
+        <ul className="mt-1 list-disc space-y-0.5 pl-5 text-t2">{[...(limits ?? []), ...p.limitations].map((l, i) => <li key={i}>{l}</li>)}</ul>
+      </div>
+    </div>
+  )
+}
+
+/** 問題—證據—決策版型：標題是問句；左＝問題與關鍵數字（含基準），中＝證據，右＝決策 */
+export function QED({ question, prov, q, e, d, method, limits }: { question: string; prov: unknown; q: ReactNode; e: ReactNode; d: ReactNode; method?: ReactNode; limits?: ReactNode[] }) {
+  return (
+    <Sourced prov={prov}>
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-[20px] font-semibold">{question}</h2>
+          <SourceBadge prov={prov} />
+        </div>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[300px_minmax(0,1fr)_300px]">
+          <section aria-label="問題" className="space-y-3"><div className="text-[11px] font-semibold tracking-[.14em] text-t2">問題 QUESTION</div>{q}</section>
+          <section aria-label="證據" className="min-w-0 space-y-3"><div className="text-[11px] font-semibold tracking-[.14em] text-t2">證據 EVIDENCE</div>{e}</section>
+          <section aria-label="決策" className="space-y-3"><div className="text-[11px] font-semibold tracking-[.14em] text-t2">決策 DECISION</div>{d}</section>
+        </div>
+        <MethodLimits prov={prov} method={method} limits={limits} />
+      </div>
+    </Sourced>
+  )
+}
+
+/** 畫面上的數字：data-art 讓 CI 比對「畫面值＝Artifact 值」 */
+export function Num({ art, path, v, fmt }: { art: string; path: string; v: number; fmt?: (x: number) => string }) {
+  return <span className="num" data-art={art} data-path={path} data-v={v}>{fmt ? fmt(v) : v.toLocaleString()}</span>
 }

@@ -106,9 +106,11 @@ export default function Research() {
   }, [res, R])
   const idToRow = useMemo(() => { const m: Record<string, number> = {}; if (res && R) res.hits.slice(0, 40).forEach(h => { m[R[h.i][1] || R[h.i][0]] = h.i }); return m }, [res, R])
 
+  const [nDocs, setNDocs] = useState(0)
+  useEffect(() => { loadEngine().then(e => setNDocs(e.voc.n)).catch(() => {}) }, [])
   return (
     <div ref={top} className="mx-auto max-w-[1280px] space-y-5">
-      <PageHead en="AI Patent Research Assistant" title="AI 專利研究助理" sub="輸入技術主題（中文或英文），AI 產生多語檢索式與 CPC 分類，直接在 4.7 萬件美國封裝專利中檢索、分群、比較競爭者。每個結論都附專利號。" />
+      <PageHead en="AI Patent Research Assistant" title="AI 專利研究助理" sub={<>輸入技術主題（中文或英文），AI 產生多語檢索式與 CPC 分類，直接在 <b className="num text-t1">{nDocs ? nDocs.toLocaleString() : '…'}</b> 件美國封裝專利中檢索、分群、比較競爭者。每個結論都附專利號。</>} />
 
       {/* 1. 輸入 */}
       <section className="relative overflow-hidden rounded-[14px] border border-line bg-[radial-gradient(1200px_300px_at_20%_-20%,rgba(32,199,247,.18),transparent),radial-gradient(800px_300px_at_90%_120%,rgba(155,138,251,.16),transparent)] bg-s1 p-6 md:p-8">

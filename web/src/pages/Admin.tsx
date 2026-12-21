@@ -29,12 +29,12 @@ export function Sources() {
 export function Models() {
   const { d } = useP1()
   if (!d) return null
-  const P: Record<string, string> = { LR: 'C=0.05, class_weight=balanced', RF: 'n_estimators=500, min_samples_leaf=3, balanced_subsample', XGB: 'n_estimators=400, max_depth=3, lr=0.05, scale_pos_weight=負/正比', IForest: 'n_estimators=400（只用訓練期正常樣本擬合）', PCA: '保留 90% 變異，重建誤差（只用正常樣本）', Mahalanobis: 'PCA 40 維後的馬氏距離（只用正常樣本）' }
+  const P = (k: string) => { const p = (d.results.models[k] as { params?: Record<string, unknown> }).params; return p ? Object.entries(p).map(([a, b]) => `${a}=${b}`).join(', ') : '—' }
   return (
     <>
       <PageHead title="模型設定" en="Model Settings" sub="版本、參數、執行紀錄；金鑰不放前端" />
       <Card><Tbl h={['模型', '類型', '主要參數', '前處理', '最近執行', '狀態']} rows={Object.entries(d.results.models).map(([k, m]) => [
-        <span style={{ color: MODEL_STYLE[k].c }}>{k}</span>, m.kind === 'classifier' ? '分類' : '異常偵測', <span className="num text-[12px] text-t2">{P[k] ?? '—'}</span>, <span className="text-[12px] text-t2">中位數補值 → 去常數欄 → 標準化</span>, <span className="num">{d.generated.slice(0, 16)}</span>, <Dot ok={k === d.results.best} t={k === d.results.best ? '選定' : '候選'} />])} /></Card>
+        <span style={{ color: MODEL_STYLE[k].c }}>{k}</span>, m.kind === 'classifier' ? '分類' : '異常偵測', <span className="num text-[12px] text-t2">{P(k)}</span>, <span className="text-[12px] text-t2">中位數補值 → 去常數欄 → 標準化</span>, <span className="num">{d.generated.slice(0, 16)}</span>, <Dot ok={k === d.results.best} t={k === d.results.best ? '選定' : '候選'} />])} /></Card>
       <p className="mt-3 text-[12px] text-t2">P2 生成模型：雲端免費額度的 Gemini，只用於「依檢索到的原文整理答案」，金鑰存在 GitHub Secrets，不進瀏覽器。</p>
     </>
   )

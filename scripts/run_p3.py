@@ -90,14 +90,24 @@ def _clean(o):
     if o is pd.NA or o is pd.NaT: return None
     return o
 out = _clean(out)
-json.dump(out, open(os.path.join(OUT, 'p3.json'), 'w'), ensure_ascii=False, default=str, allow_nan=False)
+from semisight import artifacts as A
+_ret = (meta.get('extracted_at') or today)[:10]
+_in = [{'name': f"USPTO Patent File Wrapper {s['year']}（{s['file']}）", 'source_url': f"https://huggingface.co/datasets/{meta.get('repo','')}", 'retrieved': _ret,
+        'license': '美國政府著作，公有領域', 'version': f"宣告 {s['declared_count']:,} 筆", 'note': '原始資料：USPTO Open Data Portal 年度大量檔；本站經 Hugging Face 鏡像讀取'} for s in (meta.get('sources') or [])]
+_lim = ['只含 2021 年以後的美國申請案；其他國家的布局不在這份資料內。', '近 18 個月的申請可能尚未公開，近年件數偏低是公開延遲，不是申請變少。',
+        '件數只代表申請量，不代表專利品質或價值。', '技術節點用 CPC 分類號判斷，沒有逐件人工驗證；權利人名稱正規化可能漏併子公司。']
+out['provenance'] = A.provenance('p3.landscape.v2', 'P3 先進封裝專利版圖（美國申請 2021–）', producer='python scripts/run_p3.py', inputs=_in,
+    method=f"從 USPTO 年度大量檔逐列抽出 CPC 符合 {meta.get('cpc_regex')} 的申請案，依 CPC 歸入技術節點；權利人取第一申請人並正規化名稱後計數；策略轉向比較前後兩段完整公開年份。", limitations=_lim)
+A.write(os.path.join(OUT, 'p3.json'), out)
 # 搜尋索引（精簡欄位）
 ow = {o: i for i, o in enumerate(df.owner.unique())}
 idx = {'owners': list(ow), 'nodes': NK, 'rows': [[r.app, r.patent_no or '', (r.title or '').strip()[:140], ow[r.owner], int(r.year) if r.year == r.year else 0,
         sum(1 << i for i, k in enumerate(NK) if getattr(r, 'n_' + k)), {'granted': 1, 'pending': 0, 'abandoned': 2}[r.st], r.cc or ''] for r in df.itertuples()]}
-json.dump(_clean(idx), open(os.path.join(OUT, 'p3_index.json'), 'w'), ensure_ascii=False, separators=(',', ':'), allow_nan=False)
+idx = _clean(idx); idx['provenance'] = A.provenance('p3.index.v2', 'P3 專利清單索引（篩選表用）', producer='python scripts/run_p3.py', inputs=_in,
+    method='同 p3.landscape：每列一件申請案，欄位為申請號、專利號、標題、權利人、年份、技術節點位元、狀態、國別。', limitations=_lim)
+A.write(os.path.join(OUT, 'p3_index.json'), idx)
 print(rep); print('index rows', len(idx['rows']))
 # 研究助理搜尋索引（標題＋摘要＋CPC）
 from semisight.patents import search as S
 ABS = os.environ.get('ABS_PARQUET', os.path.join(ROOT, 'data', 'raw', 'abs', 'abstracts_sel.parquet'))
-print('search index', S.build(df, OUT, ABS if os.path.exists(ABS) else None))
+print('search index', S.build(df, OUT, ABS if os.path.exists(ABS) else None, inputs=_in))

@@ -23,8 +23,12 @@ jobs:
         run: python scripts/run_p1.py
       - name: P4 法規動態（Federal Register）
         run: python scripts/fetch_fr.py
+      - name: 真實性檢查（寫死數字、缺出處的資料都會擋下）
+        run: python scripts/check_authenticity.py
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - name: 出處元件測試
+        run: node --experimental-strip-types --test web/src/ui/prov.test.ts
       - run: npm ci && npm run build
         working-directory: web
       - uses: actions/upload-pages-artifact@v3

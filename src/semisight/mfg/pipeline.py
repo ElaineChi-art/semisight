@@ -152,6 +152,59 @@ def drift(train, test, F):
     rows.sort(key=lambda r: -r['psi'])
     return rows
 
+ERR_RULES = {
+    'quality': '資料品質：這筆樣本的缺值比例在測試集前 10%，或它最有影響的 5 個特徵裡有缺值（被補成中位數）',
+    'drift': '漂移：它最有影響的 5 個特徵裡，至少 2 個在訓練期→測試期明顯漂移（PSI > 0.25）',
+    'boundary': '邊界樣本：分數離判定閾值很近（閾值的 0.8～1.25 倍之間），閾值稍微一動就會改判',
+    'other': '無法歸類：上面三條都不符合；特徵匿名，無法再往下追原因',
+}
+ERR_ORDER = ['quality', 'drift', 'boundary', 'other']
+
+
+def error_analysis(te, Xte, yte, st, thr, sv, kept, F, tr, cases) -> dict:
+    """把每一筆判錯的測試樣本依固定規則歸類（規則寫在 ERR_RULES，不靠人工猜）；另算基準線與 bootstrap 範圍。"""
+    pred = (st >= thr).astype(int); y = np.asarray(yte)
+    fp_i = [j for j in np.argsort(-st) if y[j] == 0 and pred[j] == 1]
+    fn_i = [j for j in np.argsort(st) if y[j] == 1 and pred[j] == 0]
+    miss_row = Xte.isna().mean(1).values
+    miss_cut = float(np.quantile(miss_row, .9))
+    psi_map = {r['f']: r['psi'] for r in drift(tr, te, F)}
+    for j in fp_i + fn_i:
+        o = np.argsort(-np.abs(sv[j]))[:5]
+        top = [{'f': str(kept[i]), 'shap': round(float(sv[j][i]), 4),
+                'value': None if pd.isna(Xte.iloc[j][kept[i]]) else round(float(Xte.iloc[j][kept[i]]), 4),
+                'psi': round(float(psi_map.get(str(kept[i]), 0.0)), 4)} for i in o]
+        flags = []
+        if miss_row[j] >= miss_cut or any(t['value'] is None for t in top): flags.append('quality')
+        if sum(1 for t in top if t['psi'] > .25) >= 2: flags.append('drift')
+        if thr * .8 <= st[j] <= thr * 1.25: flags.append('boundary')
+        if not flags: flags.append('other')
+        sid = te.sample_id.iloc[j]
+        cases.append({'sample_id': sid, 'row': int(sid[1:]) + 1, 'ts': str(te.ts.iloc[j]), 'type': 'FP' if pred[j] else 'FN',
+                      'score': round(float(st[j]), 4), 'missing_rate': round(float(miss_row[j]), 4),
+                      'category': flags[0], 'flags': flags, 'top': top})
+    P = int(y.sum()); N = len(y); m = int(pred.sum()); p = P / N
+    # bootstrap：測試集重抽 1000 次，FP、FN 件數的 95% 範圍
+    rng = np.random.default_rng(SEED); fps, fns = [], []
+    for _ in range(1000):
+        i = rng.integers(0, N, N); fps.append(int(((pred[i] == 1) & (y[i] == 0)).sum())); fns.append(int(((pred[i] == 0) & (y[i] == 1)).sum()))
+    cnt = {k: {'FP': sum(1 for c in cases if c['category'] == k and c['type'] == 'FP'), 'FN': sum(1 for c in cases if c['category'] == k and c['type'] == 'FN')} for k in ERR_ORDER}
+    return {'threshold': float(thr), 'n_test': N, 'positives': P, 'flagged': m,
+            'fp': len(fp_i), 'fn': len(fn_i), 'tp': int(((pred == 1) & (y == 1)).sum()),
+            'fp_ci95': [int(np.percentile(fps, 2.5)), int(np.percentile(fps, 97.5))], 'fn_ci95': [int(np.percentile(fns, 2.5)), int(np.percentile(fns, 97.5))],
+            'baselines': {'all_normal': {'label': '全部判正常（多數類）', 'fp': 0, 'fn': P},
+                          'random_same_rate': {'label': f'隨機挑出同樣 {m} 筆', 'fp': round(m * (1 - p), 1), 'fn': round(P - m * p, 1)}},
+            'missing_cut': round(miss_cut, 4), 'rules': ERR_RULES, 'order': ERR_ORDER, 'by_category': cnt,
+            'label_noise': '未評估：SECOM 沒有同一片晶圓的重複量測，無法判斷標籤是否標錯',
+            'cost': cost_curve(y, st)}
+
+
+def _params(est, keys) -> dict:
+    """從真正訓練用的模型物件讀出參數（不是另外手寫一份），畫面上的參數才不會和程式對不上"""
+    p = est.get_params()
+    return {k: (round(v, 4) if isinstance(v, float) else v) for k, v in p.items() if k in keys and v is not None}
+
+
 def run(raw_dir: str) -> dict:
     t0 = time.time()
     df = load(raw_dir); F = [c for c in df.columns if c.startswith('f')]
@@ -169,10 +222,12 @@ def run(raw_dir: str) -> dict:
         ev['val_pr_auc'] = float(average_precision_score(yva, sv)); ev['brier'] = float(brier_score_loss(yte, st))
         fr, mp = calibration_curve(yte, st, n_bins=8, strategy='quantile'); ev['calibration'] = [[round(float(a), 4), round(float(b), 4)] for a, b in zip(mp, fr)]
         ev['pr_curve'] = pr_points(yte, st); ev['kind'] = 'classifier'; models[name] = m; scores[name] = st; res.setdefault('models', {})[name] = ev
+        ev['params'] = _params(m[-1], ('C', 'class_weight', 'n_estimators', 'min_samples_leaf', 'max_depth', 'learning_rate', 'subsample', 'colsample_bytree', 'scale_pos_weight'))
     for name, A in (('IForest', IForest()), ('PCA', PCARecon()), ('Mahalanobis', Mahalanobis())):
         A.fit(Xtr[ytr == 0]); sv = A.score(Xva); thr = best_f1_threshold(yva, sv); st = A.score(Xte)
         ev = evaluate(yte, st, thr); ev['val_pr_auc'] = float(average_precision_score(yva, sv)); ev['pr_curve'] = pr_points(yte, st); ev['kind'] = 'anomaly'
         res['models'][name] = ev; scores[name] = st
+        ev['params'] = _params(A.p[-1], ('n_estimators', 'n_components'))
     res['baseline'] = base
     best = max(res['models'], key=lambda k: res['models'][k]['val_pr_auc'])   # 依驗證集選，不偷看測試集
     res['best'] = best
@@ -187,16 +242,9 @@ def run(raw_dir: str) -> dict:
         if sv.ndim == 3: sv = sv[:, :, 1]
         imp = np.abs(sv).mean(0); top = np.argsort(-imp)[:15]
         res['shap'] = {'model': cm, 'top': [{'f': str(kept[i]), 'mean_abs': round(float(imp[i]), 5)} for i in top]}
-        # 錯誤案例（FP/FN）與各自前 5 個影響特徵
+        # 錯誤分析（計劃書 V2 §10.6）：測試集「全部」判錯的樣本，各自歸類
         st = scores[cm]; thr = res['models'][cm]['threshold']; cases = []
-        fp = [j for j in np.argsort(-st) if yte[j] == 0 and st[j] >= thr][:15]     # 分數最高的誤報
-        fn = [j for j in np.argsort(st) if yte[j] == 1 and st[j] < thr][:15]       # 分數最低的漏判
-        for j in fp + fn:
-            y = int(yte[j]); p = int(st[j] >= thr)
-            if True:
-                o = np.argsort(-np.abs(sv[j]))[:5]
-                cases.append({'sample_id': te.sample_id.iloc[j], 'ts': str(te.ts.iloc[j]), 'type': 'FP' if p else 'FN', 'score': round(float(st[j]), 4),
-                              'top': [{'f': str(kept[i]), 'shap': round(float(sv[j][i]), 4), 'value': None if pd.isna(Xte.iloc[j][kept[i]]) else round(float(Xte.iloc[j][kept[i]]), 4)} for i in o]})
+        res['errors_meta'] = error_analysis(te, Xte, yte, st, thr, sv, kept, F, tr, cases); res['errors_meta']['model'] = cm
         res['errors'] = cases
     except Exception as e:
         res['shap_error'] = str(e)[:200]

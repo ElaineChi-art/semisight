@@ -23,5 +23,11 @@ out = {'generated': datetime.datetime.now().isoformat(timespec='minutes'), 'sour
        'since': since, 'months': allm, 'monthly_all': cnt(lambda d: True), 'monthly_rule': cnt(lambda d: d['type'] == 'Rule'), 'monthly_semi': cnt(lambda d: d['semiconductor']),
        'by_type': {t: sum(1 for d in docs if d['type'] == t) for t in sorted({d['type'] for d in docs})}, 'n': len(docs), 'n_semi': len(semi & {d['document_number'] for d in docs}),
        'docs': docs}
-json.dump(out, open(os.path.join(OUT, 'p4_fr.json'), 'w'), ensure_ascii=False)
+import sys; sys.path.insert(0, os.path.join(ROOT, 'src'))
+from semisight import artifacts as A
+out['provenance'] = A.provenance('p4.federal_register.v1', 'P4 美國 BIS 出口管制文件動態（Federal Register）', producer='python scripts/fetch_fr.py',
+    inputs=[{'name': 'Federal Register API：機關 industry-and-security-bureau', 'source_url': 'https://www.federalregister.gov/developers/documentation/api/v1', 'retrieved': datetime.date.today().isoformat(), 'license': '美國政府著作，公有領域', 'version': f'{since} 起'}],
+    method='以官方 API 取回 BIS 自 ' + since + ' 起發布的全部文件，依月份與類型（Rule／Proposed Rule／Notice）計數；另用全文檢索 semiconductor 標出提到半導體的文件。',
+    limitations=['只統計「發布了幾份文件」，不代表管制變嚴或變鬆。', '提到 semiconductor 只是關鍵字命中，不等於針對半導體的管制。', '本頁不是法律意見；條文以 eCFR 現行版本為準。'])
+A.write(os.path.join(OUT, 'p4_fr.json'), out)
 print('BIS 文件', len(docs), '提到 semiconductor', out['n_semi'], out['by_type'])

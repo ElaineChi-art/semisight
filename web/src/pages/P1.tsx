@@ -3,6 +3,7 @@ import { Route, Routes } from 'react-router-dom'
 import { PageHead, Tabs } from '../layout'
 import { useP1, useFindings, pct, f3, type P1 as D } from '../data'
 import { Badge, Card, Chart, KPI, axis, useEvidence, Empty } from '../ui/kit'
+import Errors from './P1Errors'
 
 export const MODEL_STYLE: Record<string, { c: string; dash: 'solid' | 'dashed' }> = {
   LR: { c: '#20C7F7', dash: 'solid' }, RF: { c: '#4F8BD6', dash: 'solid' }, XGB: { c: '#9B8AFB', dash: 'solid' },
@@ -195,29 +196,6 @@ function Anomaly({ d }: { d: D }) {
           <tbody>{top.map((x, i) => <tr key={x.id} className="border-t border-line"><td className="py-1">{i + 1}</td><td>{x.ts}</td><td className="font-sans text-t2">{{ train: '訓練', val: '驗證', test: '測試' }[x.split]}</td><td className="text-right">{x.score.toFixed(4)}</td><td className="text-right">{x.y ? <span className="text-err">▲ 失敗</span> : <span className="text-t2">正常</span>}</td></tr>)}</tbody>
         </table></div>
       </Card>
-    </div>
-  )
-}
-
-function Errors({ d }: { d: D }) {
-  const e = d.results.errors, m = d.results.shap.model
-  const [sel, setSel] = useState(0); const x = e[sel]
-  if (!e.length) return <Empty title="沒有錯誤案例" why="這次執行沒有產生 SHAP 解釋。" />
-  return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[380px_1fr]">
-      <Card title={`${m} 判錯的樣本`} sub={`FP＝誤報（正常判成失敗）${e.filter(z => z.type === 'FP').length} 筆；FN＝漏判 ${e.filter(z => z.type === 'FN').length} 筆`}>
-        <div className="max-h-[520px] overflow-y-auto">{e.map((z, i) => (
-          <button key={z.sample_id} onClick={() => setSel(i)} className={`flex w-full items-center justify-between border-t border-line px-2 py-2 text-left text-[13px] ${i === sel ? 'bg-s3' : 'hover:bg-s1'}`}>
-            <span className="num">{z.sample_id}<span className="ml-2 text-t2">{z.ts.slice(0, 16)}</span></span>
-            <span className={`rounded px-1.5 text-[11px] ${z.type === 'FP' ? 'bg-warn/15 text-warn' : 'bg-err/15 text-err'}`}>{z.type === 'FP' ? '誤報' : '漏判'} {z.score.toFixed(2)}</span>
-          </button>))}</div>
-      </Card>
-      <Chart title={`${x.sample_id} 為什麼被判${x.type === 'FP' ? '成失敗' : '成正常'}？`} sub="SHAP 局部解釋：往右＝推向「失敗」，往左＝推向「正常」；標籤是該樣本的實際特徵值" height={360} option={{
-        grid: { left: 64, right: 80, top: 16, bottom: 40 }, tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-        xAxis: { type: 'value', ...axis('SHAP 值') }, yAxis: { type: 'category', inverse: true, data: x.top.map(t => t.f), ...axis() },
-        series: [{ type: 'bar', barMaxWidth: 22, data: x.top.map(t => ({ value: t.shap, itemStyle: { color: t.shap > 0 ? '#F06464' : '#4F8BD6', borderRadius: t.shap > 0 ? [0, 4, 4, 0] : [4, 0, 0, 4] } })),
-          label: { show: true, position: 'right', color: '#E8EEF5', formatter: (p: { dataIndex: number }) => `值 ${x.top[p.dataIndex].value ?? '缺失'}` } }],
-      }} foot={<>實際標籤：{x.type === 'FP' ? '正常' : '失敗'}；模型分數 {x.score}；判定閾值 {f3(d.results.models[m].threshold)}。特徵是匿名代碼，只能說「哪個欄位影響大」，不能直接推論機台原因。</>} />
     </div>
   )
 }

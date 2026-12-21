@@ -17,7 +17,7 @@ let IDX: P3Index | null = null, VOC: Vocab | null = null, CPCN: Record<string, n
 const dec: Record<string, Uint32Array> = {}
 async function j<T>(f: string): Promise<T> { const r = await fetch(BASE + f); if (!r.ok) throw new Error(f + ' ' + r.status); return r.json() }
 export async function loadEngine() {
-  if (!IDX || !VOC || !CPCN) [IDX, VOC, CPCN] = await Promise.all([j<P3Index>('p3_index.json'), j<Vocab>('search_vocab.json'), j<Record<string, number>>('cpc_counts.json')])
+  if (!IDX || !VOC || !CPCN) { const [a, b, c] = await Promise.all([j<P3Index>('p3_index.json'), j<Vocab>('search_vocab.json'), j<{ counts?: Record<string, number> } & Record<string, number>>('cpc_counts.json')]); IDX = a; VOC = b; CPCN = (c.counts ?? c) as Record<string, number> }
   return { idx: IDX!, voc: VOC!, cpcn: CPCN! }
 }
 function posting(w: string): Uint32Array {

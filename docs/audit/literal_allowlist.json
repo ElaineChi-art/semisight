@@ -1,0 +1,120 @@
+{
+ "說明": "前端原始碼裡允許出現的數字常值。每一筆都必須寫理由；理由不成立就要改成由 Artifact 帶入。",
+ "allow": [
+  {
+   "file": "pages/Admin.tsx",
+   "literal": "4.0",
+   "reason": "授權名稱 CC BY 4.0 的一部分，不是統計數字"
+  },
+  {
+   "file": "pages/P1.tsx",
+   "literal": "4.0",
+   "reason": "授權名稱 CC BY 4.0 的一部分"
+  },
+  {
+   "file": "pages/Intel.tsx",
+   "literal": "2.0",
+   "reason": "產品版本號 SemiSight 2.0"
+  },
+  {
+   "file": "pages/Intel.tsx",
+   "literal": "734",
+   "reason": "法規條號 15 CFR Part 734/744，不是統計數字"
+  },
+  {
+   "file": "pages/Intel.tsx",
+   "literal": "744",
+   "reason": "法規條號 15 CFR Part 734/744"
+  },
+  {
+   "file": "pages/Intel.tsx",
+   "literal": "0.25",
+   "reason": "PSI 漂移門檻（業界慣例），與 src/semisight/mfg/pipeline.py 同值；方法頁有說明"
+  },
+  {
+   "file": "pages/P1.tsx",
+   "literal": "0.25",
+   "reason": "PSI 漂移門檻（業界慣例），與 pipeline 同值"
+  },
+  {
+   "file": "pages/P1.tsx",
+   "literal": "0.1",
+   "reason": "PSI 注意門檻（業界慣例），與 pipeline 同值"
+  },
+  {
+   "file": "pages/P1.tsx",
+   "literal": "95%",
+   "reason": "信賴區間的名稱（95% CI），不是結果"
+  },
+  {
+   "file": "pages/P1.tsx",
+   "literal": "50%",
+   "reason": "說明文字的門檻（缺失超過 50%），與 pipeline features_missing_gt50 同定義"
+  },
+  {
+   "file": "pages/P1.tsx",
+   "literal": "5%",
+   "reason": "缺失率直方圖的箱界，與 pipeline quality() 的 bins 相同"
+  },
+  {
+   "file": "pages/P1.tsx",
+   "literal": "10%",
+   "reason": "缺失率箱界／『精確率≥10%』指標名稱，與 pipeline 同定義"
+  },
+  {
+   "file": "pages/P1.tsx",
+   "literal": "20%",
+   "reason": "缺失率直方圖箱界，與 pipeline 相同"
+  },
+  {
+   "file": "pages/P1.tsx",
+   "literal": "80%",
+   "reason": "缺失率直方圖箱界，與 pipeline 相同"
+  },
+  {
+   "file": "pages/P1.tsx",
+   "literal": "0.05",
+   "reason": "圖表底色透明度（rgba），不是資料"
+  },
+  {
+   "file": "pages/P1.tsx",
+   "literal": "32,199,247",
+   "reason": "顏色 RGB 值"
+  },
+  {
+   "file": "pages/P3.tsx",
+   "literal": "32,199,247",
+   "reason": "顏色 RGB 值"
+  },
+  {
+   "file": "pages/P3.tsx",
+   "literal": "154,166,178",
+   "reason": "顏色 RGB 值"
+  },
+  {
+   "file": "pages/P3.tsx",
+   "literal": "1.3",
+   "reason": "表格上色規則（後期比前期多 30% 標綠），只影響顏色不影響數字"
+  },
+  {
+   "file": "pages/P3.tsx",
+   "literal": "300",
+   "reason": "表格一次最多顯示 300 列的分頁上限（介面設定）"
+  },
+  {
+   "file": "pages/P4.tsx",
+   "literal": "120",
+   "reason": "表格一次最多顯示 120 列的分頁上限（介面設定）"
+  },
+  {
+   "file": "pages/Reports.tsx",
+   "literal": "300",
+   "reason": "列印版面 CSS 設定"
+  },
+  {
+   "file": "pages/P1Errors.tsx",
+   "literal": "95%",
+   "reason": "信賴區間的定義（程式取 2.5 與 97.5 百分位），不是量測結果"
+  }
+ ]
+}
