@@ -64,6 +64,19 @@
   - 件數只代表申請量，不代表專利品質或價值。
   - 技術節點用 CPC 分類號判斷，沒有逐件人工驗證；權利人名稱正規化可能漏併子公司。
 
+## P3 專利營運、代理品質價值矩陣與併購 DD 評估（對應《專利營運新機制》）
+
+- 檔案：`p3_ops.json`（`p3.ops_dd.v1`）
+- 產生：2026-12-29T01:45:03｜程式版本 `git:450584cb1674`｜`python scripts/run_p3_ops.py`
+- 輸入資料：
+  - [p3_index.json（52,750 件美國封裝專利索引）](https://github.com/ElaineChi-art/semisight/blob/main/web/public/data/p3_index.json)｜授權：美國政府著作，公有領域（USPTO Open Data Portal）｜取得 2026-12-21
+  - [abs/00..63.json（20,031 份專利摘要）](https://github.com/ElaineChi-art/semisight/blob/main/web/public/data/search_vocab.json)｜授權：美國政府著作，公有領域（USPTO / PatentsView）｜取得 2026-12-21
+- 限制：
+  - 品質與價值為公開書目＋摘要之可解釋代理相對排名，未含付費引用網絡、審查意見全文與交易價格，不可當成絕對估值金額。
+  - 核准率分母嚴格依書中第 4 章公式排除審查中案件，但近兩年案件多仍在審查中，樣本偏小。
+  - 僅涵蓋 2021 年後美國申請案，非美國本土家族與未公開（18 個月延遲）案件未計入，實際併購 DD 仍須於 NDA 後查核 Data Room。
+  - 書中七國共有專利規則矩陣（圖 5-11）為參考框架，實際交易仍須由當地執業律師確認最新法條。
+
 ## P3 發布前自動驗證報告
 
 - 檔案：`p3_verify.json`（`p3.verify.v1`）

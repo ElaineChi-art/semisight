@@ -112,3 +112,34 @@ export const pubUrl = (pub: string) => `https://patents.google.com/patent/${pub}
 
 export type P3Verify = { provenance: import('./ui/prov').Prov; checked_at: string; ok: boolean; report: string[]; sample: [string, string][] }
 export const useP3Verify = () => useJSON<P3Verify>('p3_verify.json')
+
+export type DDPeer = { name: string; role: string; sim: number; n_adv: number; comp_nodes: string[] }
+export type DDCard = {
+  name: string; role: string; cc: string | null; n_all: number; n_adv: number; n_hbm: number; n_bond: number; n_tsv: number; n_chiplet: number
+  granted: number; pending: number; abandoned: number; decided: number
+  grant_rate: number | null; abandon_rate: number; pending_rate: number
+  diamond_adv: number; diamond_rate_adv: number; diamond_all: number; diamond_rate_all: number
+  lowq_hiv: number; nov_median: number | null; abs_n: number
+  early: number; late: number; growth: number | null; hhi: number
+  top_nodes: { k: string; label: string; n: number }[]
+  substitutes: DDPeer[]; complements: DDPeer[]
+  star_patents: { app: string; no: string; title: string; year: number; q: string; v: string }[]
+}
+export type P3Ops = {
+  provenance: import('./ui/prov').Prov
+  generated: string
+  book: { title: string; authors: string; methods_covered: string[] }
+  market_benchmark: { full_years: number[]; years: number[]; adv_early: number; adv_late: number; adv_growth: number; n_all: number; n_adv: number; n_abstracts: number }
+  qv: {
+    grades: string[]; matrix_all: number[][]; matrix_adv: number[][]
+    diamond_all: number; diamond_adv: number; diamond_adv_rate: number; lowq_hiv_adv: number; low_both_adv: number
+    validation: { abandoned_total: number; abandoned_in_q_cd: number; abandoned_in_q_cd_rate: number; granted_total: number; granted_in_q_a_plus: number; granted_in_q_a_plus_rate: number }
+    methodology_note: string
+  }
+  dd_cards: DDCard[]
+  lifecycle: { k: string; label: string; is_adv: boolean; n: number; granted: number; granted_ratio: number; by_year: number[]; cum_pct: number[] }[]
+  joint_ownership: { source_ref: string; countries: string[]; laws: string[]; rows: { action: string; vals: string[] }[] }
+  ma_dd_checklist: { stage: string; item: string; status: string; source: string }[]
+  litigation_checklist: string[]
+}
+export const useP3Ops = () => useJSON<P3Ops>('p3_ops.json')

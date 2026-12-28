@@ -6,10 +6,20 @@ import { useP3, useP3Verify, useJSON, useFindings, patentUrl, pubUrl, type P3 as
 import { Badge, Card, Chart, ChartSource, Empty, Frame, KPI, axis, useEvidence, rowClick } from '../ui/kit'
 import { wilson } from '../ui/stats'
 import { Loading } from './P1'
+import { OpsOverview, DueDiligenceTab, PlcmTab } from './P3Ops'
 
 const TABS = [
-  { to: '/p3', label: '總覽' }, { to: '/p3/landscape', label: '技術版圖' }, { to: '/p3/assignees', label: '申請人分析' }, { to: '/p3/regions', label: '區域布局' },
-  { to: '/p3/evolution', label: '技術演進' }, { to: '/p3/search', label: '專利搜尋' }, { to: '/p3/claims', label: '請求項矩陣' }, { to: '/p3/evidence', label: '證據與方法' },
+  { to: '/p3', label: '總覽' },
+  { to: '/p3/ops', label: '營運與品質矩陣' },
+  { to: '/p3/dd', label: '併購 DD 評估' },
+  { to: '/p3/plcm', label: 'PLCM 決策樹' },
+  { to: '/p3/landscape', label: '技術版圖' },
+  { to: '/p3/assignees', label: '申請人分析' },
+  { to: '/p3/regions', label: '區域布局' },
+  { to: '/p3/evolution', label: '技術演進' },
+  { to: '/p3/search', label: '專利搜尋' },
+  { to: '/p3/claims', label: '請求項矩陣' },
+  { to: '/p3/evidence', label: '證據與方法' },
 ]
 const ST: Record<number, [string, string]> = { 1: ['已核准', 'text-ok'], 0: ['審查中', 'text-warn'], 2: ['已放棄', 'text-insuf'] }
 const ROLEC: Record<string, string> = { '晶圓代工': '#20C7F7', '記憶體／IDM': '#9B8AFB', 'IDM': '#4F8BD6', '封測 OSAT': '#E18A52', 'IC 設計': '#35C99A', '基板／零組件': '#27A6A1', '面板': '#D46FA8', '系統廠': '#C9D46B', '設備': '#F4B740', '學研': '#A9B7C7', '其他': '#5A6B80', '零組件': '#27A6A1' }
@@ -23,6 +33,9 @@ export default function P3() {
       {err ? <Empty title="專利資料載入失敗" why={err} /> : !d ? <Loading /> : (
         <Routes>
           <Route index element={<Overview d={d} />} />
+          <Route path="ops" element={<OpsOverview />} />
+          <Route path="dd" element={<DueDiligenceTab />} />
+          <Route path="plcm" element={<PlcmTab />} />
           <Route path="landscape" element={<Landscape d={d} />} />
           <Route path="assignees" element={<Assignees d={d} />} />
           <Route path="regions" element={<Regions d={d} />} />
