@@ -143,3 +143,32 @@ export type P3Ops = {
   litigation_checklist: string[]
 }
 export const useP3Ops = () => useJSON<P3Ops>('p3_ops.json')
+
+export type P3ML = {
+  provenance: import('./ui/prov').Prov
+  generated: string
+  book: { title: string; author: string; chapters_applied: string[] }
+  supervised: {
+    n_decided: number; n_granted: number; n_abandoned: number; n_pending_scored: number; cv_folds: number
+    models: { key: string; name: string; roc_auc: number; pr_auc_grant: number; pr_auc_abandon: number; brier: number }[]
+    logreg_coefs: { feature: string; coef: number; odds_ratio: number; direction: string }[]
+    pipeline_valuation: { name: string; role: string; granted: number; pending: number; abandoned: number; avg_pending_grant_prob: number | null; expected_pending_grants: number; risk_adjusted_total: number }[]
+    cart_rules: { conditions: string[]; n: number; grant_rate: number; abandon_rate: number; risk_tag: string }[]
+  }
+  clustering: {
+    n_companies: number; n_features: number; pca_variance_ratio: number[]; silhouette_score: number
+    pc1_loadings: { feature: string; loading: number }[]; pc2_loadings: { feature: string; loading: number }[]
+    clusters: { id: number; name: string; count: number; avg_adv: number; avg_hbm_share: number; avg_diamond_rate: number; members: string[] }[]
+    points: { name: string; role: string; cluster: number; cluster_name: string; x: number; y: number; n_adv: number; n_hbm: number; diamond_rate: number }[]
+  }
+  nmf_topics: {
+    n_abstracts: number; n_vocab: number; n_topics: number; reconstruction_err: number
+    topics: { id: number; label: string; top_words: string[]; n_docs: number; share: number }[]
+    company_topics: { name: string; n_abs: number; shares: number[] }[]
+  }
+  pagerank: {
+    damping: number
+    nodes: { k: string; label: string; pagerank: number; n_patents: number; co_edges: number; top_partners: { label: string; n: number }[] }[]
+  }
+}
+export const useP3ML = () => useJSON<P3ML>('p3_ml.json')

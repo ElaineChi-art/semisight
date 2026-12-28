@@ -7,11 +7,13 @@ import { Badge, Card, Chart, ChartSource, Empty, Frame, KPI, axis, useEvidence, 
 import { wilson } from '../ui/stats'
 import { Loading } from './P1'
 import { OpsOverview, DueDiligenceTab, PlcmTab } from './P3Ops'
+import { StatMLTab } from './P3ML'
 
 const TABS = [
   { to: '/p3', label: '總覽' },
   { to: '/p3/ops', label: '營運與品質矩陣' },
   { to: '/p3/dd', label: '併購 DD 評估' },
+  { to: '/p3/ml', label: '統計決策模型' },
   { to: '/p3/plcm', label: 'PLCM 決策樹' },
   { to: '/p3/landscape', label: '技術版圖' },
   { to: '/p3/assignees', label: '申請人分析' },
@@ -35,6 +37,7 @@ export default function P3() {
           <Route index element={<Overview d={d} />} />
           <Route path="ops" element={<OpsOverview />} />
           <Route path="dd" element={<DueDiligenceTab />} />
+          <Route path="ml" element={<StatMLTab />} />
           <Route path="plcm" element={<PlcmTab />} />
           <Route path="landscape" element={<Landscape d={d} />} />
           <Route path="assignees" element={<Assignees d={d} />} />

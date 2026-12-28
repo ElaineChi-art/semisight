@@ -64,6 +64,20 @@
   - 件數只代表申請量，不代表專利品質或價值。
   - 技術節點用 CPC 分類號判斷，沒有逐件人工驗證；權利人名稱正規化可能漏併子公司。
 
+## P3 統計學習與商業決策模型（李航《統計學習方法》Ch 01–21 實作）
+
+- 檔案：`p3_ml.json`（`p3.ml_decisions.v1`）
+- 產生：2026-12-29T02:22:58｜程式版本 `git:d3302c44dee1`｜`python scripts/run_p3_ml.py`
+- 輸入資料：
+  - [p3_index.json（52,750 件美國封裝專利索引）](https://github.com/ElaineChi-art/semisight/blob/main/web/public/data/p3_index.json)｜授權：美國政府著作，公有領域（USPTO Open Data Portal）｜取得 2026-12-21
+  - [p3_ops.json（前 25 大廠代理 QV 與 DD 統計）](https://github.com/ElaineChi-art/semisight/blob/main/web/public/data/p3_ops.json)｜授權：本站產出（衍生自 USPTO 公有領域資料）｜取得 2026-12-29
+  - [abs/00..63.json（20,031 份真實專利摘要）](https://github.com/ElaineChi-art/semisight/blob/main/web/public/data/search_vocab.json)｜授權：美國政府著作，公有領域（USPTO / PatentsView）｜取得 2026-12-21
+- 限制：
+  - 已審結標籤為高度不平衡資料（已核准遠多於已放棄），且僅含公開書目特徵，未納入審查意見全文與代理人資歷；預測機率用於組合層級期望值估算，不可用於單案法律結論。
+  - NMF 主題僅涵蓋具摘要之 20,031 件已公開／核准案，未涵蓋尚未公開摘要之審查中案件。
+  - PCA＋k-means 針對前 25 大申請人分群，群集名稱為依群內統計特徵自動歸納之描述性標籤，用於策略探索而非絕對分類。
+  - PageRank 反映技術節點於同一專利中之共現樞紐度，不等於商業產值高低。
+
 ## P3 專利營運、代理品質價值矩陣與併購 DD 評估（對應《專利營運新機制》）
 
 - 檔案：`p3_ops.json`（`p3.ops_dd.v1`）
