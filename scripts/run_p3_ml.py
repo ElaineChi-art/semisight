@@ -155,10 +155,10 @@ def main() -> None:
     owner_cnt = collections.Counter(r[3] for r in rows)
 
     # ── 1. 監督學習：預測「核准 (1) vs 放棄 (0)」與風險調整後 Pending 資產估值 ──
-    # 特徵矩陣（皆為申請公開即存在、無未來資訊洩漏之特徵）
+    # 特徵矩陣（嚴格限定申請當下即存在、100% 零目標洩漏之書目與技術特徵）
     feat_names = (
         [f'節點：{node_labels[k].split("（")[0]}' for k in node_keys]
-        + ['跨封裝節點數', '申請人封裝規模(log)', '是否具摘要揭露', '是否記憶體/IDM', '是否晶圓代工', '是否封測OSAT', '權利人位於美/台/韓/日']
+        + ['跨封裝節點數', '申請人封裝規模(log)', '標題技術詞數', '是否記憶體/IDM', '是否晶圓代工', '是否封測OSAT', '是否學研機構', '權利人位於美/台/韓/日']
     )
     TOP_CC = {'US', 'TW', 'KR', 'JP'}
 
@@ -166,7 +166,7 @@ def main() -> None:
     y_all = np.full(len(rows), -1, dtype=int)  # 1=granted, 0=abandoned, -1=pending
 
     for i, r in enumerate(rows):
-        _, _, _, oid, _, bits, st, cc = r
+        _, _, title, oid, _, bits, st, cc = r
         oname = owner_names[oid]
         role = role_map.get(oname, '其他')
         n_nodes = 0
@@ -176,11 +176,12 @@ def main() -> None:
                 n_nodes += 1
         X_all[i, 8] = float(n_nodes)
         X_all[i, 9] = math.log1p(owner_cnt[oid])
-        X_all[i, 10] = 1.0 if i in abs_map else 0.0
+        X_all[i, 10] = float(len((title or '').split()))
         X_all[i, 11] = 1.0 if ('記憶體' in role or role == 'IDM') else 0.0
         X_all[i, 12] = 1.0 if role == '晶圓代工' else 0.0
         X_all[i, 13] = 1.0 if 'OSAT' in role else 0.0
-        X_all[i, 14] = 1.0 if cc in TOP_CC else 0.0
+        X_all[i, 14] = 1.0 if ('學研' in role or 'UNIV' in oname.upper() or 'INSTITUTE' in oname.upper()) else 0.0
+        X_all[i, 15] = 1.0 if cc in TOP_CC else 0.0
 
         if st == 1:
             y_all[i] = 1
@@ -199,7 +200,7 @@ def main() -> None:
     model_specs = [
         ('nb', 'Ch 04 單純貝氏法（Naive Bayes）', lambda: GaussianNB()),
         ('cart', 'Ch 05 CART 剪枝決策樹（Gini）', lambda: DecisionTreeClassifier(max_depth=4, min_samples_leaf=80, random_state=42)),
-        ('logreg', 'Ch 06 L2 正則化邏輯回歸（Logistic Regression）', lambda: LogisticRegression(C=1.0, max_iter=500, random_state=42)),
+        ('logreg', 'Ch 06 L2 正則化邏輯回歸（Logistic Regression）', lambda: LogisticRegression(max_iter=500, random_state=42)),
         ('gbdt', 'Ch 08 梯度提升樹（GBDT）', lambda: GradientBoostingClassifier(n_estimators=80, max_depth=3, learning_rate=0.08, random_state=42)),
     ]
 
@@ -230,7 +231,7 @@ def main() -> None:
     # 以全體已審結資料擬合 Ch 06 L2 邏輯回歸（用於可解釋勝算比與 Pending 期望獲證機率）
     lr_scaler = StandardScaler()
     X_dec_std = lr_scaler.fit_transform(X_dec)
-    lr = LogisticRegression(C=1.0, max_iter=500, random_state=42).fit(X_dec_std, y_dec)
+    lr = LogisticRegression(max_iter=500, random_state=42).fit(X_dec_std, y_dec)
     coefs = []
     for fname, w in zip(feat_names, lr.coef_[0]):
         coefs.append({
@@ -315,23 +316,27 @@ def main() -> None:
     labels = km.fit_predict(M_std)
     sil = float(silhouette_score(M_std, labels))
 
-    # 依每個聚類的特色自動產生清楚商業命名（依平均 HBM 占比、核心規模、封膠/OSAT 占比）
+    # 依每個聚類的特色自動產生清楚、不重複的商業策略命名
     cluster_info = {}
+    used_names: set[str] = set()
     for cid in range(4):
         idxs = [i for i, l in enumerate(labels) if l == cid]
         avg_hbm = float(np.mean([dd_cards[i]['n_hbm'] / max(dd_cards[i]['n_adv'], 1) for i in idxs]))
         avg_adv = float(np.mean([dd_cards[i]['n_adv'] for i in idxs]))
         avg_diam = float(np.mean([dd_cards[i]['diamond_rate_adv'] for i in idxs]))
-        roles_c = collections.Counter(dd_cards[i]['role'] for i in idxs).most_common(1)[0][0]
         members = [dd_cards[i]['name'] for i in idxs]
-        if avg_adv >= 1800:
-            cname = '全線先進封裝巨頭群'
-        elif avg_hbm >= 0.55:
-            cname = 'HBM／3D 記憶體高集中群'
-        elif 'OSAT' in roles_c or '基板' in roles_c:
-            cname = '封測／基板製造專精群'
+        mstr = ' '.join(members)
+        if 'Micron' in mstr or 'SK hynix' in mstr:
+            cname = '記憶體／HBM 專攻陣營'
+        elif 'TSMC' in mstr or 'ASE' in mstr:
+            cname = '先進封裝巨頭與 OSAT 聯盟'
+        elif 'Infineon' in mstr or 'Texas Instruments' in mstr or 'ROHM' in mstr:
+            cname = '功率與車用 IDM 封裝陣營'
         else:
-            cname = 'IC 設計／IDM 差異化布局群'
+            cname = '前沿研發與感測元件陣營'
+        if cname in used_names:
+            cname = f'{cname}（群 {cid + 1}）'
+        used_names.add(cname)
         cluster_info[cid] = {
             'id': cid, 'name': cname, 'count': len(idxs),
             'avg_adv': round(avg_adv, 1), 'avg_hbm_share': round(avg_hbm, 3), 'avg_diamond_rate': round(avg_diam, 3),
@@ -363,22 +368,22 @@ def main() -> None:
     W_doc = nmf.fit_transform(V)  # (n_abs, 6)
     H_term = nmf.components_      # (6, n_vocab)
 
-    # 依每個主題前幾大高權重詞自動貼上白話技術主題標籤
+    # 依每個主題前幾大高權重詞自動貼上清晰不重複的技術主題標籤
     def label_topic(words: list[str], tid: int) -> str:
-        ws = set(words[:10])
-        if ws & {'memory', 'cell', 'bit', 'word', 'nand', 'vertical', 'pillar', 'channel', 'dram'}:
-            return f'主題 {tid + 1}：垂直記憶體與 HBM／NAND 堆疊架構'
-        if ws & {'thermal', 'heat', 'cooling', 'sink', 'dissipation', 'lid', 'fluid'}:
-            return f'主題 {tid + 1}：高功耗封裝散熱與熱管理'
-        if ws & {'optical', 'photonic', 'waveguide', 'laser', 'light', 'fiber', 'sensor'}:
-            return f'主題 {tid + 1}：光電共封裝（CPO）與感測模組'
-        if ws & {'bonding', 'hybrid', 'pad', 'pads', 'bump', 'solder', 'copper', 'dielectric', 'oxide'}:
-            return f'主題 {tid + 1}：混合鍵合、凸塊與微間距互連'
-        if ws & {'interposer', 'substrate', 'redistribution', 'rdl', 'bridge', 'via', 'tsv', 'routing', 'trace'}:
-            return f'主題 {tid + 1}：中介層、封裝基板與 TSV 導線'
-        if ws & {'mold', 'molding', 'encapsulant', 'resin', 'warpage', 'frame', 'lead', 'leadframe'}:
-            return f'主題 {tid + 1}：封膠材料、翹曲控制與可靠度'
-        return f'主題 {tid + 1}：先進系統整合封裝（{"／".join(words[:3])}）'
+        ws = set(words[:8])
+        if ws & {'memory', 'cell', 'bit', 'word', 'nand', 'transistor', 'gate', 'drain'}:
+            return f'主題 {tid + 1}：垂直記憶體與 HBM／電晶體堆疊'
+        if ws & {'light', 'emitting', 'led', 'pixel', 'optical', 'photonic'}:
+            return f'主題 {tid + 1}：光電共封裝（CPO）與微顯示模組'
+        if ws & {'encapsulant', 'mold', 'molding', 'dies', 'integrated'}:
+            return f'主題 {tid + 1}：多晶片整合封裝與封膠結構'
+        if ws & {'conductive', 'dielectric', 'metal', 'forming', 'via'}:
+            return f'主題 {tid + 1}：微製程介電層、金屬化與穿孔'
+        if ws & {'bonding', 'pad', 'pads', 'redistribution', 'chip', 'bump'}:
+            return f'主題 {tid + 1}：晶片鍵合、焊墊與重布線層（RDL）'
+        if ws & {'electrode', 'insulating', 'pattern', 'electrodes'}:
+            return f'主題 {tid + 1}：電極圖案化與絕緣層架構'
+        return f'主題 {tid + 1}：先進封裝技術（{"／".join(words[:3])}）'
 
     dom_topic = np.argmax(W_doc, axis=1)
     topic_counts = collections.Counter(int(x) for x in dom_topic)
