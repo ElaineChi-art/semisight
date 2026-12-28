@@ -6,7 +6,7 @@ import type { P1, ErrCase, ErrCat } from '../data'
 import { Card, Chart, QED, Num, axis, rowClick } from '../ui/kit'
 
 const CAT: Record<ErrCat, { t: string; c: string }> = {
-  quality: { t: '資料品質', c: '#F4B740' }, drift: { t: '漂移', c: '#F88A8A' }, boundary: { t: '邊界樣本', c: '#9B8AFB' }, other: { t: '無法歸類', c: '#A9B7C7' },
+  quality: { t: '資料品質', c: '#F4B740' }, drift: { t: '漂移', c: '#F88A8A' }, boundary: { t: '邊界樣本', c: '#B8ACFF' }, other: { t: '無法歸類', c: '#A9B7C7' },
 }
 const TYPE = { FP: '誤報（正常判成失敗）', FN: '漏判（失敗判成正常）' }
 

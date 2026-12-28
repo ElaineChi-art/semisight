@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12', cache: pip }
-      - run: pip install -e . duckdb
+      - run: pip install -e '.[dev]' duckdb
       - name: 抽取先進封裝專利（只讀需要的欄位）
         run: python -u src/semisight/patents/extract.py data/interim/patents 12
       - name: 已核准專利摘要（只留語料內的專利號）
