@@ -53,7 +53,7 @@ export default function Research() {
 
   async function runPlan(t: string, more = '') {
     if (!t.trim()) return
-    setErr(''); setBusy('AI 正在理解你的主題、產生多語關鍵詞與 CPC 分類…'); setOk(false); setBrief(null); setPick([]); setPage(1); setExtra([])
+    setErr(''); setBusy('AI 正在理解你的主題、產生多語關鍵詞與 CPC 分類…（新主題約 10–30 秒）'); setOk(false); setBrief(null); setPick([]); setPage(1); setExtra([])
     try {
       const r = await ai<Plan>('plan', more ? `${t}\n（使用者補充：${more}）` : t)
       const p = r.data; p.concepts = (p.concepts || []).filter(c => c.en?.length); p.cpc = (p.cpc || []).filter(c => /^[A-H]\d\d[A-Z]\d+\/\d+$/.test(c.code.replace(/\s/g, '')))
@@ -63,7 +63,7 @@ export default function Research() {
   async function runBrief() {
     if (!res || !eng || !plan) return
     const ids = res.hits.slice(0, 40).map(h => h.i)
-    setBusy('AI 正在閱讀前 40 件專利、分群並比較競爭者…'); setErr('')
+    setBusy('AI 正在閱讀前 40 件專利、分群並比較競爭者…（新主題約 1–2 分鐘；上方範例主題可立即查看）'); setErr('')
     try {
       const m = await abstracts(ids); setAbs(a => ({ ...a, ...m }))
       const lines = ids.map(i => { const r = eng.idx.rows[i]; return `${r[1] || r[0]}｜${eng.idx.owners[r[3]]}｜${r[4]}｜${r[2]}｜${(m[i] || '（無摘要，審查中案件）').slice(0, 420)}` })

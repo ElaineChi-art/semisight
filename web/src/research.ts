@@ -73,7 +73,18 @@ export async function abstracts(ids: number[]) {
   const got = await Promise.all(bs.map(b => absCache[b] ??= j<Record<string, string>>('abs/' + String(b).padStart(2, '0') + '.json').catch(() => ({}))))
   const m: Record<number, string> = {}; got.forEach(g => Object.entries(g).forEach(([k, v]) => { m[+k] = v })); return m
 }
+let PRE: Promise<Record<string, { data: unknown; model: string }>> | null = null
+async function preKey(k: string, q: string) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k + '\n' + q))
+  return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 24)
+}
+// 範例主題先查預先算好的結果（同一份真實模型輸出），沒有才即時呼叫 AI
 export async function ai<T>(k: 'plan' | 'brief', q: string): Promise<{ data: T; model: string; cached?: boolean }> {
+  try {
+    PRE ??= j<{ items: Record<string, { data: unknown; model: string }> }>('ai_cache.json').then(o => o.items).catch(() => ({}))
+    const hit = (await PRE)[await preKey(k, q)]
+    if (hit) return { data: JSON.parse(JSON.stringify(hit.data)) as T, model: hit.model, cached: true }
+  } catch { /* 查不到就即時算 */ }
   const r = await fetch(AI_URL, { method: 'POST', body: JSON.stringify({ a: 'ss', k, q }) })
   const o = await r.json(); if (!o.ok) throw new Error(o.err || 'AI 失敗'); return o
 }
