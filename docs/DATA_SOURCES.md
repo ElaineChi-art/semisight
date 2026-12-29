@@ -2,6 +2,20 @@
 
 > 由 `scripts/build_manifest.py` 自動產生，與網站「資料與授權」頁同一份來源；請勿手改。
 
+## 範例主題的 AI 檢索策略與分析報告（預先計算）
+
+- 檔案：`ai_cache.json`（`p3.ai_cache.v1`）
+- 產生：2026-12-29T08:20:00｜程式版本 `git:938f30438d4e`｜`線上 AI 專利研究助理實際執行 6 個範例主題，原樣保存模型輸出`
+- 輸入資料：
+  - [USPTO Patent File Wrapper 2021（2021.json）](https://huggingface.co/datasets/trentmkelly/uspto-patent-data)｜授權：美國政府著作，公有領域｜取得 2026-12-21
+  - [USPTO Patent File Wrapper 2022（2022.json）](https://huggingface.co/datasets/trentmkelly/uspto-patent-data)｜授權：美國政府著作，公有領域｜取得 2026-12-21
+  - [USPTO Patent File Wrapper 2023（2023.json）](https://huggingface.co/datasets/trentmkelly/uspto-patent-data)｜授權：美國政府著作，公有領域｜取得 2026-12-21
+  - [USPTO Patent File Wrapper 2024（2024.json）](https://huggingface.co/datasets/trentmkelly/uspto-patent-data)｜授權：美國政府著作，公有領域｜取得 2026-12-21
+  - [USPTO Patent File Wrapper 2025（2025.json）](https://huggingface.co/datasets/trentmkelly/uspto-patent-data)｜授權：美國政府著作，公有領域｜取得 2026-12-21
+  - [USPTO Patent File Wrapper 2026（2026.json）](https://huggingface.co/datasets/trentmkelly/uspto-patent-data)｜授權：美國政府著作，公有領域｜取得 2026-12-21
+- 限制：
+  - 只計 2021 年後美國申請案。
+
 ## 各 CPC 分類號在本庫的件數
 
 - 檔案：`cpc_counts.json`（`p3.cpc_counts.v1`）
